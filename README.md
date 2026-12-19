@@ -83,10 +83,13 @@ git clone https://github.com/Sreenuraj/democast.git ~/.postqode/skills/democast
 
 Built live against the public [`playwright.dev`](https://playwright.dev/) site from [`examples/playwright-dev-demo/demo.json`](examples/playwright-dev-demo/demo.json):
 
-![democast Playwright.dev demo contact sheet](examples/playwright-dev-demo/contact_sheet.png)
+[![Watch the full narrated HD demo](examples/playwright-dev-demo/preview.gif)](https://github.com/Sreenuraj/democast/raw/main/examples/playwright-dev-demo/democast-playwright-demo.mp4)
 
-- **Video:** [`examples/playwright-dev-demo/democast-playwright-demo.mp4`](examples/playwright-dev-demo/democast-playwright-demo.mp4) (`47.97 s`, `1280×720` @ `30 fps`, H.264 / AAC, `5.2 MB`, `I = -16.0 LUFS`, peak `-1.5 dBFS`)
+*Silent animated highlight preview — click the GIF above (or download the MP4 below) for the full 48-second narrated HD video with voice-over.*
+
+- **Video (with audio):** [`examples/playwright-dev-demo/democast-playwright-demo.mp4`](examples/playwright-dev-demo/democast-playwright-demo.mp4) (`47.97 s`, `1280×720` @ `30 fps`, H.264 / AAC, `5.2 MB`, `I = -16.0 LUFS`, peak `-1.5 dBFS`)
 - **Captions:** [`democast-playwright-demo.srt`](examples/playwright-dev-demo/democast-playwright-demo.srt) & [`democast-playwright-demo.vtt`](examples/playwright-dev-demo/democast-playwright-demo.vtt) (12 cues, also burned into the MP4)
+- **Contact sheet:** [`contact_sheet.png`](examples/playwright-dev-demo/contact_sheet.png)
 - **Verification:** [`verify_report.json`](examples/playwright-dev-demo/verify_report.json) — **14 / 14 checks PASS**
 
 ### Build Time & Cost (Apple M4, 16 GB RAM, CPU-only)
