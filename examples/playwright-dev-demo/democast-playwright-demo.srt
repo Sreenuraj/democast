@@ -1,0 +1,55 @@
+1
+00:00:00,250 --> 00:00:01,595
+Welcome to democast.
+
+2
+00:00:01,595 --> 00:00:07,242
+Everything you are watching—the slides, the voice, the
+smooth browser recording, and
+
+3
+00:00:07,242 --> 00:00:12,756
+the captions—was generated automatically on a local
+machine from one JSON file, at
+
+4
+00:00:12,756 --> 00:00:13,428
+zero cost.
+
+5
+00:00:13,683 --> 00:00:16,611
+Let us take a quick tour of the Playwright website.
+
+6
+00:00:16,611 --> 00:00:21,549
+We highlight the main headline, glide through the
+navigation, and scroll smoothly down
+
+7
+00:00:21,549 --> 00:00:24,937
+the homepage so every feature stays sharp and easy to
+read.
+
+8
+00:00:25,236 --> 00:00:30,301
+Each scene opens cleanly on its own browser page, so
+documentation loads immediately
+
+9
+00:00:30,301 --> 00:00:32,110
+right as the narration starts.
+
+10
+00:00:32,110 --> 00:00:36,692
+We smoothly browse the sidebar and scroll through the
+getting started guide.
+
+11
+00:00:36,941 --> 00:00:42,181
+That is democast: open source, repeatable, and
+completely free to run locally.
+
+12
+00:00:42,181 --> 00:00:47,555
+Clone it, customize one JSON script, and ship your
+next product demo in minutes.

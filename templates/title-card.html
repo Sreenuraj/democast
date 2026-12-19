@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Card</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg2: #121a33;
+    --surface: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+  }
+  body.theme-light {
+    --bg: #f8fafc;
+    --bg2: #e2e8f0;
+    --surface: rgba(15, 23, 42, 0.04);
+    --border: rgba(15, 23, 42, 0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 46%),
+                radial-gradient(circle at 15% 88%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 40%),
+                linear-gradient(145deg, var(--bg), var(--bg2));
+    color: var(--text);
+  }
+  .canvas {
+    width: 100%;
+    height: 100%;
+    padding: 7.5% 8%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+  .canvas.has-columns {
+    justify-content: flex-start;
+    padding-top: 6.5%;
+  }
+  .bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+  }
+  .kicker {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 999px;
+    padding: 9px 20px;
+    margin-bottom: 30px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  h1 {
+    font-size: 72px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    max-width: 92%;
+    margin-bottom: 22px;
+  }
+  .compact h1 {
+    font-size: 56px;
+    margin-bottom: 14px;
+  }
+  .subtitle {
+    font-size: 31px;
+    line-height: 1.42;
+    color: var(--muted);
+    max-width: 82%;
+    font-weight: 400;
+  }
+  .compact .subtitle {
+    font-size: 25px;
+    margin-bottom: 34px;
+  }
+  .bullets {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 86%;
+    list-style: none;
+  }
+  .bullets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    font-size: 27px;
+    line-height: 1.38;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 24px;
+  }
+  .bullets li::before {
+    content: "";
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: 12px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    gap: 28px;
+    margin-top: 10px;
+  }
+  .col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .col.highlight {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  }
+  .col h2 {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .col.highlight h2 {
+    color: var(--accent);
+  }
+  .col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .col li {
+    font-size: 24px;
+    line-height: 1.38;
+    color: var(--text);
+    padding-left: 24px;
+    position: relative;
+  }
+  .col li::before {
+    content: "›";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 800;
+  }
+  .flow {
+    margin-top: 34px;
+    display: flex;
+    align-items: stretch;
+    gap: 18px;
+  }
+  .step {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .step-num {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .step-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .step-desc {
+    font-size: 19px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .step-arrow {
+    align-self: center;
+    font-size: 32px;
+    color: var(--accent);
+    opacity: 0.7;
+    flex-shrink: 0;
+  }
+  .diagram-wrap {
+    margin-top: 22px;
+    width: 100%;
+    flex: 1;
+    max-height: 540px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .diagram-wrap svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .footer {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 5.5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 20px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+</style>
+</head>
+<body>
+  <div class="bar"></div>
+  <div id="canvas" class="canvas"></div>
+  <script>
+    window.renderCard = function(data) {
+      if (data.theme === 'light') document.body.classList.add('theme-light');
+      if (data.accent) document.documentElement.style.setProperty('--accent', data.accent);
+      if (data.palette && typeof data.palette === 'object') {
+        const map = {
+          bg: '--bg', bg2: '--bg2', surface: '--surface', border: '--border',
+          text: '--text', muted: '--muted', accent: '--accent', accent_soft: '--accent-soft'
+        };
+        for (const [k, cssVar] of Object.entries(map)) {
+          if (data.palette[k]) document.documentElement.style.setProperty(cssVar, data.palette[k]);
+        }
+      }
+      const root = document.getElementById('canvas');
+      root.innerHTML = '';
+      const hasCols = Array.isArray(data.columns) && data.columns.length > 0;
+      const hasFlow = Array.isArray(data.steps) && data.steps.length > 0;
+      const hasDiagram = data.diagram && Array.isArray(data.diagram.nodes) && data.diagram.nodes.length > 0;
+      if (hasCols || hasFlow || hasDiagram) root.classList.add('has-columns', 'compact');
+
+      if (data.kicker) {
+        const k = document.createElement('div');
+        k.className = 'kicker';
+        k.innerHTML = '<span class="dot"></span><span></span>';
+        k.querySelector('span:last-child').textContent = data.kicker;
+        root.appendChild(k);
+      }
+      if (data.title) {
+        const h = document.createElement('h1');
+        h.textContent = data.title;
+        root.appendChild(h);
+      }
+      if (data.subtitle) {
+        const s = document.createElement('p');
+        s.className = 'subtitle';
+        s.textContent = data.subtitle;
+        root.appendChild(s);
+      }
+      if (Array.isArray(data.bullets) && data.bullets.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'bullets';
+        for (const b of data.bullets) {
+          const li = document.createElement('li');
+          li.textContent = b;
+          ul.appendChild(li);
+        }
+        root.appendChild(ul);
+      }
+      if (hasCols) {
+        const grid = document.createElement('div');
+        grid.className = 'columns';
+        grid.style.setProperty('--cols', String(data.columns.length));
+        for (const c of data.columns) {
+          const card = document.createElement('div');
+          card.className = 'col' + (c.highlight ? ' highlight' : '');
+          const h2 = document.createElement('h2');
+          h2.textContent = c.heading || '';
+          card.appendChild(h2);
+          const ul = document.createElement('ul');
+          for (const pt of (c.points || [])) {
+            const li = document.createElement('li');
+            li.textContent = pt;
+            ul.appendChild(li);
+          }
+          card.appendChild(ul);
+          grid.appendChild(card);
+        }
+        root.appendChild(grid);
+      }
+      if (hasFlow) {
+        const flow = document.createElement('div');
+        flow.className = 'flow';
+        data.steps.forEach((st, i) => {
+          if (i > 0) {
+            const arr = document.createElement('div');
+            arr.className = 'step-arrow';
+            arr.textContent = '→';
+            flow.appendChild(arr);
+          }
+          const el = document.createElement('div');
+          el.className = 'step';
+          const num = document.createElement('div');
+          num.className = 'step-num';
+          num.textContent = st.num || ('0' + (i + 1));
+          const tt = document.createElement('div');
+          tt.className = 'step-title';
+          tt.textContent = st.title || '';
+          const dd = document.createElement('div');
+          dd.className = 'step-desc';
+          dd.textContent = st.desc || '';
+          el.append(num, tt, dd);
+          flow.appendChild(el);
+        });
+        root.appendChild(flow);
+      }
+      if (hasDiagram) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const wrap = document.createElement('div');
+        wrap.className = 'diagram-wrap';
+        const dw = data.diagram.width || 1600;
+        const dh = data.diagram.height || 520;
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${dw} ${dh}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+        const cs = getComputedStyle(document.documentElement);
+        const colAccent = cs.getPropertyValue('--accent').trim() || '#0064d9';
+        const colSurface = cs.getPropertyValue('--surface').trim() || '#ffffff';
+        const colBorder = cs.getPropertyValue('--border').trim() || '#cfd8e1';
+        const colText = cs.getPropertyValue('--text').trim() || '#1d2d3e';
+        const colMuted = cs.getPropertyValue('--muted').trim() || '#475e75';
+        const colAccentSoft = cs.getPropertyValue('--accent-soft').trim() || '#ebf3ff';
+
+        const defs = document.createElementNS(NS, 'defs');
+        const mkMarker = (id, color) => {
+          const m = document.createElementNS(NS, 'marker');
+          m.setAttribute('id', id);
+          m.setAttribute('markerWidth', '10');
+          m.setAttribute('markerHeight', '10');
+          m.setAttribute('refX', '8');
+          m.setAttribute('refY', '3.5');
+          m.setAttribute('orient', 'auto');
+          const p = document.createElementNS(NS, 'path');
+          p.setAttribute('d', 'M0,0 L9,3.5 L0,7 z');
+          p.setAttribute('fill', color);
+          m.appendChild(p);
+          return m;
+        };
+        defs.appendChild(mkMarker('arr-accent', colAccent));
+        defs.appendChild(mkMarker('arr-muted', colMuted));
+        svg.appendChild(defs);
+
+        const mkEl = (tag, attrs) => {
+          const el = document.createElementNS(NS, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+          return el;
+        };
+
+        // Optional background groups / swimlanes
+        for (const g of (data.diagram.groups || [])) {
+          svg.appendChild(mkEl('rect', {
+            x: g.x, y: g.y, width: g.w, height: g.h, rx: 20,
+            fill: g.fill || 'rgba(0,100,217,0.04)',
+            stroke: g.stroke || colBorder,
+            'stroke-width': 2,
+            'stroke-dasharray': g.dashed ? '8 6' : ''
+          }));
+          if (g.label) {
+            const gl = mkEl('text', {
+              x: g.x + 22, y: g.y + 30,
+              fill: g.label_color || colAccent,
+              'font-size': 15, 'font-weight': 800, 'letter-spacing': '0.1em'
+            });
+            gl.textContent = g.label.toUpperCase();
+            svg.appendChild(gl);
+          }
+        }
+
+        const byId = {};
+        for (const n of data.diagram.nodes) byId[n.id] = n;
+
+        // Edges drawn beneath nodes
+        for (const e of (data.diagram.edges || [])) {
+          const a = byId[e.from];
+          const b = byId[e.to];
+          if (!a || !b) continue;
+          const color = e.tone === 'muted' ? colMuted : (e.color || colAccent);
+          const x1 = e.from_side === 'bottom' ? a.x + a.w / 2 : (e.from_side === 'top' ? a.x + a.w / 2 : (e.from_side === 'left' ? a.x : a.x + a.w));
+          const y1 = e.from_side === 'bottom' ? a.y + a.h : (e.from_side === 'top' ? a.y : a.y + a.h / 2);
+          const x2 = e.to_side === 'top' ? b.x + b.w / 2 : (e.to_side === 'bottom' ? b.x + b.w / 2 : (e.to_side === 'right' ? b.x + b.w : b.x));
+          const y2 = e.to_side === 'top' ? b.y : (e.to_side === 'bottom' ? b.y + b.h : b.y + b.h / 2);
+          let d;
+          if (Math.abs(y1 - y2) < 8 || Math.abs(x1 - x2) < 8) {
+            d = `M ${x1} ${y1} L ${x2} ${y2}`;
+          } else if (e.from_side === 'bottom' || e.from_side === 'top') {
+            const my = (y1 + y2) / 2;
+            d = `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+          } else {
+            const mx = (x1 + x2) / 2;
+            d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+          }
+          svg.appendChild(mkEl('path', {
+            d, fill: 'none', stroke: color, 'stroke-width': e.width || 3,
+            'stroke-dasharray': e.dashed ? '7 6' : '',
+            'marker-end': e.tone === 'muted' ? 'url(#arr-muted)' : 'url(#arr-accent)'
+          }));
+          if (e.label) {
+            const lx = (x1 + x2) / 2 + (e.lx || 0);
+            const ly = (y1 + y2) / 2 - 10 + (e.ly || 0);
+            const tw = Math.max(54, e.label.length * 8.5 + 18);
+            svg.appendChild(mkEl('rect', {
+              x: lx - tw / 2, y: ly - 15, width: tw, height: 24, rx: 12,
+              fill: colSurface, stroke: colBorder, 'stroke-width': 1.2
+            }));
+            const lt = mkEl('text', {
+              x: lx, y: ly + 1.5, 'text-anchor': 'middle',
+              fill: e.color || colMuted, 'font-size': 13, 'font-weight': 700
+            });
+            lt.textContent = e.label;
+            svg.appendChild(lt);
+          }
+        }
+
+        // Nodes
+        for (const n of data.diagram.nodes) {
+          const isAccent = n.variant === 'accent';
+          const isSoft = n.variant === 'soft';
+          const isSuccess = n.variant === 'success';
+          const isWarn = n.variant === 'warn';
+          let fill = colSurface, stroke = colBorder, titleCol = colText, badgeBg = colAccentSoft, badgeCol = colAccent;
+          if (isAccent) { fill = colAccent; stroke = colAccent; titleCol = '#ffffff'; badgeBg = 'rgba(255,255,255,0.22)'; badgeCol = '#ffffff'; }
+          if (isSoft) { fill = colAccentSoft; stroke = colAccent; }
+          if (isSuccess) { fill = '#e7f6ec'; stroke = '#107e3e'; badgeBg = '#107e3e'; badgeCol = '#ffffff'; }
+          if (isWarn) { fill = '#fff3d6'; stroke = '#c26a00'; badgeBg = '#c26a00'; badgeCol = '#ffffff'; }
+
+          const grp = mkEl('g', {});
+          grp.appendChild(mkEl('rect', {
+            x: n.x, y: n.y, width: n.w, height: n.h, rx: 16,
+            fill, stroke, 'stroke-width': (isAccent || isSoft || isSuccess || isWarn) ? 2.5 : 1.8,
+            style: 'filter: drop-shadow(0 6px 14px rgba(15,23,42,0.06));'
+          }));
+
+          let textTop = n.y + 38;
+          if (n.badge) {
+            const bw = Math.max(46, n.badge.length * 9.5 + 22);
+            grp.appendChild(mkEl('rect', {
+              x: n.x + 20, y: n.y + 16, width: bw, height: 24, rx: 12,
+              fill: badgeBg
+            }));
+            const bt = mkEl('text', {
+              x: n.x + 20 + bw / 2, y: n.y + 32.5, 'text-anchor': 'middle',
+              fill: badgeCol, 'font-size': 12.5, 'font-weight': 800, 'letter-spacing': '0.07em'
+            });
+            bt.textContent = n.badge.toUpperCase();
+            grp.appendChild(bt);
+            textTop = n.y + 68;
+          }
+
+          const tt = mkEl('text', {
+            x: n.x + 20, y: textTop,
+            fill: titleCol, 'font-size': n.font_size || 23, 'font-weight': 800
+          });
+          tt.textContent = n.title || '';
+          grp.appendChild(tt);
+
+          const lines = Array.isArray(n.sub) ? n.sub : (n.sub ? [n.sub] : []);
+          lines.forEach((line, idx) => {
+            const st = mkEl('text', {
+              x: n.x + 20, y: textTop + 28 + idx * 23,
+              fill: isAccent ? 'rgba(255,255,255,0.88)' : colMuted,
+              'font-size': 17, 'font-weight': 500
+            });
+            st.textContent = line;
+            grp.appendChild(st);
+          });
+          svg.appendChild(grp);
+        }
+
+        wrap.appendChild(svg);
+        root.appendChild(wrap);
+      }
+
+      if (data.footer || data.footer_right) {
+        const f = document.createElement('div');
+        f.className = 'footer';
+        const l = document.createElement('span');
+        l.textContent = data.footer || '';
+        const r = document.createElement('span');
+        r.textContent = data.footer_right || '';
+        f.append(l, r);
+        root.appendChild(f);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "title": "Sample Product Demo",
+  "subtitle": "Minimal two-scene example",
+  "output_dir": ".",
+  "base_url": "http://127.0.0.1:8000",
+  "video": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "device_scale_factor": 1,
+    "crf": 18,
+    "preset": "medium",
+    "transition": "fade",
+    "transition_duration": 0.3,
+    "theme": "dark",
+    "accent": "#38bdf8",
+    "quality": 92,
+    "headed": false,
+    "burn_captions": false
+  },
+  "tts": {
+    "engine": "kokoro",
+    "voice": "af_heart",
+    "lang": "en-us",
+    "speed": 1.0,
+    "lead_in_s": 0.3,
+    "tail_pad_s": 0.5
+  },
+  "pronunciations": {},
+  "scenes": [
+    {
+      "id": "01_intro",
+      "type": "card",
+      "kicker": "DEMO",
+      "title": "Sample Product",
+      "subtitle": "A crisp automated walkthrough.",
+      "narration": "Welcome to this quick sample product demo."
+    },
+    {
+      "id": "02_main",
+      "type": "web",
+      "url": "/",
+      "wait_for": "body",
+      "narration": "Here we open the main page, highlight the heading, and click the primary button.",
+      "actions": [
+        { "do": "highlight", "selector": "h1", "ms": 1500, "clear": true },
+        { "do": "click", "selector": "button", "duration_ms": 600, "pause_ms": 600 }
+      ]
+    }
+  ]
+}

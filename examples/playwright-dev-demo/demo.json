@@ -1,0 +1,126 @@
+{
+  "title": "democast — Playwright.dev Walkthrough",
+  "slug": "democast-playwright-demo",
+  "subtitle": "Programmatic narrated product demo built 100% locally",
+  "output_dir": ".",
+  "base_url": "https://playwright.dev",
+  "video": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "device_scale_factor": 1,
+    "crf": 20,
+    "preset": "medium",
+    "transition": "smoothleft",
+    "transition_duration": 0.4,
+    "theme": "light",
+    "accent": "#2d7d46",
+    "palette": {
+      "bg": "#f4f7f5",
+      "bg2": "#e6efe9",
+      "surface": "#ffffff",
+      "border": "#cdd8d0",
+      "text": "#1a2b22",
+      "muted": "#4b6355",
+      "accent": "#2d7d46",
+      "accent_soft": "#e6f4eb"
+    },
+    "quality": 92,
+    "headed": false,
+    "burn_captions": true,
+    "music": null
+  },
+  "tts": {
+    "engine": "kokoro",
+    "voice": "af_heart",
+    "lang": "en-us",
+    "speed": 1.06,
+    "lead_in_s": 0.25,
+    "tail_pad_s": 0.4,
+    "sentence_pause": 0.24,
+    "clause_pause": 0.1
+  },
+  "pronunciations": {
+    "democast": "demo cast",
+    "TTS": "text to speech",
+    "API": "A P I",
+    "UI": "U I"
+  },
+  "scenes": [
+    {
+      "id": "01_intro",
+      "type": "card",
+      "kicker": "DEMOCAST · SAMPLE WALKTHROUGH",
+      "title": "Narrated Demos From Code",
+      "subtitle": "Local voice, crisp browser recording, SVG slides, and automatic checks.",
+      "diagram": {
+        "width": 1600,
+        "height": 420,
+        "nodes": [
+          { "id": "script", "x": 40, "y": 115, "w": 300, "h": 180, "badge": "STEP 1", "title": "Write Script", "sub": ["One JSON file", "Human-friendly narration"] },
+          { "id": "tts", "x": 430, "y": 115, "w": 300, "h": 180, "badge": "STEP 2", "title": "Local Voice", "sub": ["Offline Kokoro TTS", "Measured timing"], "variant": "soft" },
+          { "id": "rec", "x": 820, "y": 115, "w": 320, "h": 180, "badge": "STEP 3", "title": "Record Live UI", "sub": ["Smooth cursor & scrolls", "Fresh page per scene"], "variant": "accent" },
+          { "id": "out", "x": 1230, "y": 115, "w": 320, "h": 180, "badge": "STEP 4", "title": "Stitch & Verify", "sub": ["MP4 + captions", "14 quality checks"], "variant": "success" }
+        ],
+        "edges": [
+          { "from": "script", "to": "tts" },
+          { "from": "tts", "to": "rec", "label": "exact duration" },
+          { "from": "rec", "to": "out" }
+        ]
+      },
+      "footer": "100% local · Zero paid API calls",
+      "footer_right": "Example site: playwright.dev",
+      "narration": "Welcome to democast. Everything you are watching—the slides, the voice, the smooth browser recording, and the captions—was generated automatically on a local machine from one JSON file, at zero cost."
+    },
+    {
+      "id": "02_home",
+      "type": "web",
+      "url": "/",
+      "wait_for": "h1",
+      "wait_ms": 1000,
+      "transition": "smoothleft",
+      "transition_duration": 0.4,
+      "start_cursor": [280, 220],
+      "narration": "Let us take a quick tour of the Playwright website. We highlight the main headline, glide through the navigation, and scroll smoothly down the homepage so every feature stays sharp and easy to read.",
+      "actions": [
+        { "do": "highlight", "selector": "h1", "label": "Crisp 30 fps Capture", "ms": 1600, "clear": true },
+        { "do": "move", "selector": "a:has-text('Get started')", "duration_ms": 700, "pause_ms": 1000 },
+        { "do": "scroll", "y": 540, "duration_ms": 1200, "pause_ms": 1800 },
+        { "do": "scroll", "y": 0, "absolute": true, "duration_ms": 900 }
+      ]
+    },
+    {
+      "id": "03_docs",
+      "type": "web",
+      "url": "/docs/intro",
+      "wait_for": "article h1, h1",
+      "wait_ms": 900,
+      "transition": "dissolve",
+      "transition_duration": 0.35,
+      "start_cursor": [220, 260],
+      "narration": "Each scene opens cleanly on its own browser page, so documentation loads immediately right as the narration starts. We smoothly browse the sidebar and scroll through the getting started guide.",
+      "actions": [
+        { "do": "move", "x": 180, "y": 320, "duration_ms": 700, "pause_ms": 1100 },
+        { "do": "scroll", "y": 460, "duration_ms": 1200, "pause_ms": 1800 },
+        { "do": "move", "x": 680, "y": 380, "duration_ms": 750, "pause_ms": 1200 }
+      ]
+    },
+    {
+      "id": "04_outro",
+      "type": "card",
+      "transition": "smoothleft",
+      "transition_duration": 0.4,
+      "kicker": "OPEN SOURCE · MIT LICENSE",
+      "title": "Build Repeatable Demos",
+      "subtitle": "Edit one scene, rebuild in seconds, ship clean video with captions.",
+      "bullets": [
+        "Works with any running web app — local or public",
+        "Offline neural narration via Kokoro (Apache 2.0 weights)",
+        "Zero API keys or cloud rendering fees"
+      ],
+      "footer": "github.com/Sreenuraj/democast",
+      "footer_right": "macOS & Linux",
+      "narration": "That is democast: open source, repeatable, and completely free to run locally. Clone it, customize one JSON script, and ship your next product demo in minutes."
+    }
+  ]
+}

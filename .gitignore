@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+samples/
+out/
+build/
+*.mp4
+*.wav
+*.srt
+*.vtt
+!examples/**/*.mp4
+!examples/**/*.srt
+!examples/**/*.vtt

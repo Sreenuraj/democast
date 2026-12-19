@@ -1,0 +1,86 @@
+{
+  "video": "democast-playwright-demo.mp4",
+  "duration_s": 47.967,
+  "size_mb": 5.21,
+  "loudness": {
+    "integrated_lufs": -16.0,
+    "true_peak_dbfs": -1.5
+  },
+  "silences": [],
+  "contact_sheet": "contact_sheet.png",
+  "checks": [
+    {
+      "check": "video_stream",
+      "status": "PASS",
+      "detail": "1 video stream(s)"
+    },
+    {
+      "check": "audio_stream",
+      "status": "PASS",
+      "detail": "1 audio stream(s)"
+    },
+    {
+      "check": "resolution",
+      "status": "PASS",
+      "detail": "1280x720 (expected 1280x720)"
+    },
+    {
+      "check": "video_codec",
+      "status": "PASS",
+      "detail": "codec=h264, pix_fmt=yuv420p"
+    },
+    {
+      "check": "fps",
+      "status": "PASS",
+      "detail": "30.00 fps (expected 30.00)"
+    },
+    {
+      "check": "audio_codec",
+      "status": "PASS",
+      "detail": "codec=aac, sr=48000"
+    },
+    {
+      "check": "duration_match",
+      "status": "PASS",
+      "detail": "47.97s (expected 47.96s, size=5.2 MB)"
+    },
+    {
+      "check": "scene_av_sync",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "blank_frames",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "check": "web_motion",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "browser_errors",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "check": "long_silence",
+      "status": "PASS",
+      "detail": "none >2.5s"
+    },
+    {
+      "check": "loudness",
+      "status": "PASS",
+      "detail": "I=-16.0 LUFS, peak=-1.5 dBFS"
+    },
+    {
+      "check": "captions_sidecar",
+      "status": "PASS",
+      "detail": "srt=True, vtt=True"
+    }
+  ],
+  "passed": true,
+  "fail_count": 0,
+  "warn_count": 0
+}
