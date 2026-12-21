@@ -6,306 +6,558 @@
 <title>Card</title>
 <style>
   :root {
-    --bg: #0b1020;
-    --bg2: #121a33;
-    --surface: rgba(255, 255, 255, 0.05);
-    --border: rgba(255, 255, 255, 0.12);
-    --text: #f1f5f9;
+    --bg: #0f172a;
+    --bg2: #1e293b;
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-solid: #1e293b;
+    --border: rgba(255, 255, 255, 0.13);
+    --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
+    --accent2: #818cf8;
     --accent-soft: rgba(56, 189, 248, 0.14);
+    --success: #22c55e;
+    --warn: #f97316;
+    --danger: #ef4444;
+    --grid-dot: rgba(255, 255, 255, 0.06);
   }
   body.theme-light {
-    --bg: #f8fafc;
-    --bg2: #e2e8f0;
-    --surface: rgba(15, 23, 42, 0.04);
-    --border: rgba(15, 23, 42, 0.12);
+    --bg: #ffffff;
+    --bg2: #f1f5f9;
+    --surface: #ffffff;
+    --surface-solid: #ffffff;
+    --border: #e2e8f0;
     --text: #0f172a;
     --muted: #475569;
     --accent: #0284c7;
+    --accent2: #6366f1;
     --accent-soft: rgba(2, 132, 199, 0.10);
+    --grid-dot: rgba(15, 23, 42, 0.055);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 46%),
-                radial-gradient(circle at 15% 88%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 40%),
-                linear-gradient(145deg, var(--bg), var(--bg2));
+    font-family: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 86% 16%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 44%),
+      radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--accent2) 15%, transparent), transparent 42%),
+      radial-gradient(circle at 1px 1px, var(--grid-dot) 1.2px, transparent 0) 0 0 / 32px 32px,
+      linear-gradient(145deg, var(--bg), var(--bg2));
     color: var(--text);
-  }
-  .canvas {
-    width: 100%;
-    height: 100%;
-    padding: 7.5% 8%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    position: relative;
-  }
-  .canvas.has-columns {
-    justify-content: flex-start;
-    padding-top: 6.5%;
   }
   .bar {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 5px;
-    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    z-index: 10;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    opacity: 0.28;
+    z-index: 0;
+  }
+  .orb-a { width: 520px; height: 520px; top: -160px; right: -120px; background: var(--accent); }
+  .orb-b { width: 420px; height: 420px; bottom: -140px; left: -100px; background: var(--accent2); }
+  body.theme-light .orb { opacity: 0.14; }
+
+  .canvas {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    padding: 5.8% 7.2%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .canvas.top-align {
+    justify-content: flex-start;
+    padding-top: 5.4%;
+  }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
   }
   .kicker {
     display: inline-flex;
-    align-self: flex-start;
     align-items: center;
     gap: 10px;
-    font-size: 20px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--accent);
     background: var(--accent-soft);
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
     border-radius: 999px;
-    padding: 9px 20px;
-    margin-bottom: 30px;
+    padding: 8px 18px;
   }
   .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
+    width: 8px; height: 8px; border-radius: 50%;
     background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
   }
+  .progress-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .progress-item {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .progress-item.active { color: var(--accent); }
+  .progress-item.done { color: var(--text); opacity: 0.72; }
+  .progress-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--border);
+  }
+  .progress-item.active .progress-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .progress-item.done .progress-dot { background: var(--success); }
+
   h1 {
     font-size: 72px;
-    line-height: 1.08;
+    line-height: 1.07;
     font-weight: 800;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
     max-width: 92%;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
-  .compact h1 {
-    font-size: 56px;
-    margin-bottom: 14px;
+  .compact h1 { font-size: 52px; margin-bottom: 12px; }
+  .chapter-layout .chapter-num {
+    font-size: 126px;
+    line-height: 0.92;
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    background: linear-gradient(120deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 18px;
   }
   .subtitle {
-    font-size: 31px;
+    font-size: 29px;
     line-height: 1.42;
     color: var(--muted);
     max-width: 82%;
-    font-weight: 400;
+    font-weight: 450;
   }
-  .compact .subtitle {
-    font-size: 25px;
-    margin-bottom: 34px;
-  }
+  .compact .subtitle { font-size: 23px; margin-bottom: 24px; max-width: 88%; }
+
+  /* Bullets */
   .bullets {
-    margin-top: 40px;
+    margin-top: 32px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 15px;
     max-width: 86%;
     list-style: none;
   }
   .bullets li {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    font-size: 27px;
-    line-height: 1.38;
-    color: var(--text);
+    display: flex; align-items: flex-start; gap: 16px;
+    font-size: 25px; line-height: 1.38; color: var(--text);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 18px 24px;
+    padding: 17px 22px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
   }
   .bullets li::before {
-    content: "";
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    margin-top: 12px;
+    content: ""; flex-shrink: 0; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--accent); margin-top: 11px;
   }
+
+  /* Columns */
   .columns {
     display: grid;
     grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-    gap: 28px;
-    margin-top: 10px;
+    gap: 24px;
+    margin-top: 6px;
   }
   .col {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px;
-    padding: 32px 34px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    padding: 28px 30px;
+    display: flex; flex-direction: column; gap: 16px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
   }
   .col.highlight {
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     background: color-mix(in srgb, var(--accent) 8%, var(--surface));
   }
   .col h2 {
-    font-size: 30px;
-    font-weight: 700;
-    color: var(--text);
-    letter-spacing: -0.01em;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
+    font-size: 27px; font-weight: 800; letter-spacing: -0.01em;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
   }
-  .col.highlight h2 {
-    color: var(--accent);
-  }
-  .col ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-  }
-  .col li {
-    font-size: 24px;
-    line-height: 1.38;
-    color: var(--text);
-    padding-left: 24px;
-    position: relative;
-  }
-  .col li::before {
-    content: "›";
-    position: absolute;
-    left: 0;
-    color: var(--accent);
-    font-weight: 800;
-  }
+  .col.highlight h2 { color: var(--accent); }
+  .col ul { list-style: none; display: flex; flex-direction: column; gap: 13px; }
+  .col li { font-size: 21px; line-height: 1.38; padding-left: 22px; position: relative; }
+  .col li::before { content: "›"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+
+  /* Steps */
   .flow {
-    margin-top: 34px;
-    display: flex;
-    align-items: stretch;
-    gap: 18px;
+    margin-top: 28px; display: flex; align-items: stretch; gap: 16px;
   }
   .step {
-    flex: 1;
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 24px 22px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+  .step-num { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
+  .step-title { font-size: 24px; font-weight: 800; line-height: 1.24; }
+  .step-desc { font-size: 18.5px; line-height: 1.42; color: var(--muted); }
+  .step-arrow { align-self: center; font-size: 32px; color: var(--accent); opacity: 0.72; flex-shrink: 0; }
+
+  /* Hero Metrics */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--mcols, 3), minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 12px;
+  }
+  .metric-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 24px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    border-radius: 22px;
+    padding: 34px 32px;
+    display: flex; flex-direction: column; gap: 12px;
     position: relative;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
   }
-  .step-num {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    color: var(--accent);
+  .metric-card.accent {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
   }
-  .step-title {
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 1.25;
+  .metric-card.accent2 {
+    border-color: color-mix(in srgb, var(--accent2) 55%, transparent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--accent2) 12%, var(--surface)), var(--surface));
   }
-  .step-desc {
-    font-size: 19px;
-    line-height: 1.4;
+  .metric-card.danger {
+    border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--danger) 10%, var(--surface)), var(--surface));
+  }
+  .metric-value {
+    font-size: 74px;
+    line-height: 1.0;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    color: var(--text);
+  }
+  .metric-card.accent .metric-value { color: var(--accent); }
+  .metric-card.accent2 .metric-value { color: var(--accent2); }
+  .metric-card.danger .metric-value { color: var(--danger); }
+  .metric-label { font-size: 23px; font-weight: 700; color: var(--text); line-height: 1.25; }
+  .metric-note { font-size: 17.5px; color: var(--muted); line-height: 1.42; }
+  .metric-delta {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .metric-card.danger .metric-delta { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+  .metric-card.accent2 .metric-delta { background: color-mix(in srgb, var(--accent2) 15%, transparent); color: var(--accent2); }
+
+  /* Comparison Table */
+  .comp-wrap {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.05);
+  }
+  table.comp-table { width: 100%; border-collapse: collapse; }
+  table.comp-table th {
+    text-align: left;
+    padding: 18px 24px;
+    font-size: 15px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--muted);
+    background: color-mix(in srgb, var(--border) 38%, transparent);
+    border-bottom: 1px solid var(--border);
   }
-  .step-arrow {
-    align-self: center;
-    font-size: 32px;
-    color: var(--accent);
-    opacity: 0.7;
-    flex-shrink: 0;
+  table.comp-table th.hl { color: var(--accent); background: var(--accent-soft); }
+  table.comp-table td {
+    padding: 17px 24px;
+    font-size: 20.5px; line-height: 1.35;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
   }
+  table.comp-table tr:last-child td { border-bottom: none; }
+  table.comp-table td.dim { font-weight: 800; color: var(--text); width: 22%; }
+  table.comp-table td.hl {
+    font-weight: 600;
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+  table.comp-table td.dim-muted { color: var(--muted); }
+
+  /* Quote */
+  .quote-box {
+    position: relative;
+    margin-top: 16px;
+    padding: 46px 52px;
+    border-radius: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 7px solid var(--accent);
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.07);
+    max-width: 92%;
+  }
+  .quote-mark {
+    position: absolute; top: 14px; left: 26px;
+    font-size: 96px; line-height: 1; font-weight: 900;
+    color: var(--accent); opacity: 0.18; font-family: Georgia, serif;
+  }
+  .quote-text {
+    font-size: 40px; line-height: 1.28; font-weight: 800; letter-spacing: -0.02em;
+    color: var(--text); position: relative; z-index: 1;
+  }
+  .quote-meta {
+    margin-top: 24px; display: flex; align-items: center; gap: 14px;
+    font-size: 19px; color: var(--muted); font-weight: 600;
+  }
+  .quote-meta strong { color: var(--accent); }
+
+  /* SVG Diagram */
   .diagram-wrap {
-    margin-top: 22px;
+    margin-top: 14px;
     width: 100%;
     flex: 1;
-    max-height: 540px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    max-height: 590px;
+    display: flex; align-items: center; justify-content: center;
   }
-  .diagram-wrap svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
+  .diagram-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
   .footer {
-    position: absolute;
-    left: 8%;
-    right: 8%;
-    bottom: 5.5%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 20px;
-    color: var(--muted);
+    position: absolute; left: 7.2%; right: 7.2%; bottom: 4.5%;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 17px; font-weight: 600; color: var(--muted);
     border-top: 1px solid var(--border);
-    padding-top: 18px;
+    padding-top: 15px;
+    z-index: 3;
   }
+
+  /* Animation targets driven deterministically by __pdvCardSeek(t) */
+  .anim-el { will-change: transform, opacity; }
 </style>
 </head>
 <body>
   <div class="bar"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
   <div id="canvas" class="canvas"></div>
   <script>
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+    const easeInOut = (x) => {
+      const t = clamp01(x);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    let __animItems = [];
+    let __packetItems = [];
+    let __counterItems = [];
+    let __pulseItems = [];
+    let __edgeDrawItems = [];
+    let __orbs = [];
+
+    window.__pdvCardSeek = function(tSec) {
+      const t = Number(tSec) || 0;
+      for (const orb of __orbs) {
+        const dx = Math.sin(t * 0.45 + orb.phase) * 28;
+        const dy = Math.cos(t * 0.35 + orb.phase) * 18;
+        orb.el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+      for (const item of __animItems) {
+        const p = easeOutCubic((t - item.at) / item.dur);
+        item.el.style.opacity = String(p);
+        if (item.mode === 'svg') {
+          const dy = (1 - p) * (item.offsetY ?? 18);
+          item.el.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
+        } else {
+          const dy = (1 - p) * (item.offsetY ?? 22);
+          const sc = item.scale ? (0.95 + 0.05 * p) : 1;
+          item.el.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+        }
+      }
+      for (const ed of __edgeDrawItems) {
+        const p = easeInOut((t - ed.at) / ed.dur);
+        ed.el.style.opacity = p > 0.01 ? '1' : '0';
+        if (!ed.dashed) {
+          ed.el.style.strokeDasharray = `${ed.len}`;
+          ed.el.style.strokeDashoffset = `${((1 - p) * ed.len).toFixed(2)}`;
+        }
+      }
+      for (const pk of __packetItems) {
+        if (t < pk.at) {
+          pk.el.style.opacity = '0';
+          continue;
+        }
+        const cycle = ((t - pk.at) / pk.period) % 1;
+        const pt = pk.path.getPointAtLength(cycle * pk.len);
+        pk.el.setAttribute('cx', pt.x.toFixed(2));
+        pk.el.setAttribute('cy', pt.y.toFixed(2));
+        const fade = cycle < 0.1 ? cycle / 0.1 : (cycle > 0.9 ? (1 - cycle) / 0.1 : 1);
+        pk.el.style.opacity = String(fade.toFixed(3));
+      }
+      for (const ct of __counterItems) {
+        const p = easeOutCubic((t - ct.at) / ct.dur);
+        const val = ct.from + (ct.to - ct.from) * p;
+        const formatted = ct.decimals > 0 ? val.toFixed(ct.decimals) : String(Math.round(val));
+        ct.el.textContent = `${ct.prefix}${formatted}${ct.suffix}`;
+      }
+      for (const pu of __pulseItems) {
+        const wave = 0.5 + 0.5 * Math.sin((t - pu.at) * 3.0);
+        pu.el.setAttribute('opacity', (t >= pu.at ? (0.18 + 0.42 * wave) : 0).toFixed(3));
+        pu.el.setAttribute('stroke-width', (2 + 4 * wave).toFixed(2));
+      }
+    };
+
     window.renderCard = function(data) {
-      if (data.theme === 'light') document.body.classList.add('theme-light');
+      __animItems = [];
+      __packetItems = [];
+      __counterItems = [];
+      __pulseItems = [];
+      __edgeDrawItems = [];
+      __orbs = Array.from(document.querySelectorAll('.orb')).map((el, i) => ({ el, phase: i * 1.9 }));
+
+      document.body.classList.toggle('theme-light', data.theme === 'light');
       if (data.accent) document.documentElement.style.setProperty('--accent', data.accent);
+      if (data.accent2) document.documentElement.style.setProperty('--accent2', data.accent2);
       if (data.palette && typeof data.palette === 'object') {
         const map = {
           bg: '--bg', bg2: '--bg2', surface: '--surface', border: '--border',
-          text: '--text', muted: '--muted', accent: '--accent', accent_soft: '--accent-soft'
+          text: '--text', muted: '--muted', accent: '--accent', accent2: '--accent2',
+          accent_soft: '--accent-soft', success: '--success', warn: '--warn', danger: '--danger'
         };
         for (const [k, cssVar] of Object.entries(map)) {
           if (data.palette[k]) document.documentElement.style.setProperty(cssVar, data.palette[k]);
         }
       }
+
+      const animate = !!data.animate;
       const root = document.getElementById('canvas');
+      root.className = 'canvas';
       root.innerHTML = '';
+
+      const registerAnim = (el, at = 0, dur = 0.5, mode = 'html', offsetY = 20, scale = false) => {
+        if (!animate) return el;
+        el.classList.add('anim-el');
+        __animItems.push({ el, at, dur, mode, offsetY, scale });
+        return el;
+      };
+
       const hasCols = Array.isArray(data.columns) && data.columns.length > 0;
       const hasFlow = Array.isArray(data.steps) && data.steps.length > 0;
       const hasDiagram = data.diagram && Array.isArray(data.diagram.nodes) && data.diagram.nodes.length > 0;
-      if (hasCols || hasFlow || hasDiagram) root.classList.add('has-columns', 'compact');
+      const hasMetrics = Array.isArray(data.metrics) && data.metrics.length > 0;
+      const hasComp = data.comparison && Array.isArray(data.comparison.rows) && data.comparison.rows.length > 0;
+      const hasQuote = data.quote && data.quote.text;
+      const isChapter = data.layout === 'chapter' || !!data.chapter_num;
 
-      if (data.kicker) {
-        const k = document.createElement('div');
-        k.className = 'kicker';
-        k.innerHTML = '<span class="dot"></span><span></span>';
-        k.querySelector('span:last-child').textContent = data.kicker;
-        root.appendChild(k);
+      if (hasCols || hasFlow || hasDiagram || hasMetrics || hasComp) {
+        root.classList.add('top-align', 'compact');
       }
+      if (isChapter) root.classList.add('chapter-layout');
+
+      // Top row: kicker + optional chapter progress pill
+      if (data.kicker || data.progress) {
+        const topRow = document.createElement('div');
+        topRow.className = 'top-row';
+        if (data.kicker) {
+          const k = document.createElement('div');
+          k.className = 'kicker';
+          k.innerHTML = '<span class="dot"></span><span></span>';
+          k.querySelector('span:last-child').textContent = data.kicker;
+          registerAnim(k, 0.0, 0.42);
+          topRow.appendChild(k);
+        } else {
+          topRow.appendChild(document.createElement('div'));
+        }
+        if (data.progress && Array.isArray(data.progress.labels)) {
+          const pp = document.createElement('div');
+          pp.className = 'progress-pill';
+          const cur = Number(data.progress.current || 0);
+          data.progress.labels.forEach((lbl, idx) => {
+            const num = idx + 1;
+            const item = document.createElement('span');
+            item.className = 'progress-item' + (num === cur ? ' active' : (num < cur ? ' done' : ''));
+            const dot = document.createElement('span');
+            dot.className = 'progress-dot';
+            const t = document.createElement('span');
+            t.textContent = lbl;
+            item.append(dot, t);
+            pp.appendChild(item);
+          });
+          registerAnim(pp, 0.08, 0.42);
+          topRow.appendChild(pp);
+        }
+        root.appendChild(topRow);
+      }
+
+      if (isChapter && data.chapter_num) {
+        const cn = document.createElement('div');
+        cn.className = 'chapter-num';
+        cn.textContent = String(data.chapter_num);
+        registerAnim(cn, 0.06, 0.52, 'html', 26, true);
+        root.appendChild(cn);
+      }
+
       if (data.title) {
         const h = document.createElement('h1');
         h.textContent = data.title;
+        registerAnim(h, isChapter ? 0.14 : 0.06, 0.52, 'html', 20);
         root.appendChild(h);
       }
       if (data.subtitle) {
         const s = document.createElement('p');
         s.className = 'subtitle';
         s.textContent = data.subtitle;
+        registerAnim(s, isChapter ? 0.24 : 0.16, 0.5, 'html', 18);
         root.appendChild(s);
       }
+
       if (Array.isArray(data.bullets) && data.bullets.length) {
         const ul = document.createElement('ul');
         ul.className = 'bullets';
-        for (const b of data.bullets) {
+        data.bullets.forEach((b, idx) => {
           const li = document.createElement('li');
-          li.textContent = b;
+          if (typeof b === 'object' && b !== null) {
+            li.textContent = b.text || '';
+            registerAnim(li, b.at_s ?? (0.35 + idx * 0.45), 0.48, 'html', 18);
+          } else {
+            li.textContent = b;
+            registerAnim(li, 0.35 + idx * 0.45, 0.48, 'html', 18);
+          }
           ul.appendChild(li);
-        }
+        });
         root.appendChild(ul);
       }
+
       if (hasCols) {
         const grid = document.createElement('div');
         grid.className = 'columns';
         grid.style.setProperty('--cols', String(data.columns.length));
-        for (const c of data.columns) {
+        data.columns.forEach((c, idx) => {
           const card = document.createElement('div');
           card.className = 'col' + (c.highlight ? ' highlight' : '');
           const h2 = document.createElement('h2');
@@ -318,10 +570,12 @@
             ul.appendChild(li);
           }
           card.appendChild(ul);
+          registerAnim(card, c.at_s ?? (0.3 + idx * 0.55), 0.55, 'html', 22, true);
           grid.appendChild(card);
-        }
+        });
         root.appendChild(grid);
       }
+
       if (hasFlow) {
         const flow = document.createElement('div');
         flow.className = 'flow';
@@ -330,6 +584,7 @@
             const arr = document.createElement('div');
             arr.className = 'step-arrow';
             arr.textContent = '→';
+            registerAnim(arr, (st.at_s ?? (0.35 + i * 0.65)) - 0.1, 0.35, 'html', 0);
             flow.appendChild(arr);
           }
           const el = document.createElement('div');
@@ -344,27 +599,145 @@
           dd.className = 'step-desc';
           dd.textContent = st.desc || '';
           el.append(num, tt, dd);
+          registerAnim(el, st.at_s ?? (0.3 + i * 0.65), 0.5, 'html', 22, true);
           flow.appendChild(el);
         });
         root.appendChild(flow);
       }
+
+      if (hasMetrics) {
+        const grid = document.createElement('div');
+        grid.className = 'metrics-grid';
+        grid.style.setProperty('--mcols', String(Math.min(4, data.metrics.length)));
+        data.metrics.forEach((m, idx) => {
+          const card = document.createElement('div');
+          card.className = 'metric-card ' + (m.variant || '');
+          const at = m.at_s ?? (0.28 + idx * 0.55);
+          const val = document.createElement('div');
+          val.className = 'metric-value';
+          if (m.count_to !== undefined && animate) {
+            const prefix = m.prefix || '';
+            const suffix = m.suffix || '';
+            const decimals = Number(m.decimals || 0);
+            const from = Number(m.count_from || 0);
+            const to = Number(m.count_to);
+            val.textContent = `${prefix}${decimals > 0 ? from.toFixed(decimals) : Math.round(from)}${suffix}`;
+            __counterItems.push({ el: val, from, to, prefix, suffix, decimals, at: at + 0.12, dur: m.count_dur_s ?? 1.1 });
+          } else {
+            val.textContent = m.value || '';
+          }
+          const lbl = document.createElement('div');
+          lbl.className = 'metric-label';
+          lbl.textContent = m.label || '';
+          card.append(val, lbl);
+          if (m.note) {
+            const note = document.createElement('div');
+            note.className = 'metric-note';
+            note.textContent = m.note;
+            card.appendChild(note);
+          }
+          if (m.delta) {
+            const d = document.createElement('div');
+            d.className = 'metric-delta';
+            d.textContent = m.delta;
+            card.appendChild(d);
+          }
+          registerAnim(card, at, 0.52, 'html', 26, true);
+          grid.appendChild(card);
+        });
+        root.appendChild(grid);
+      }
+
+      if (hasComp) {
+        const wrap = document.createElement('div');
+        wrap.className = 'comp-wrap';
+        const tbl = document.createElement('table');
+        tbl.className = 'comp-table';
+        const hlCol = data.comparison.highlight_col;
+        if (Array.isArray(data.comparison.headers)) {
+          const thead = document.createElement('thead');
+          const tr = document.createElement('tr');
+          data.comparison.headers.forEach((h, ci) => {
+            const th = document.createElement('th');
+            th.textContent = h;
+            if (ci === hlCol) th.className = 'hl';
+            tr.appendChild(th);
+          });
+          thead.appendChild(tr);
+          tbl.appendChild(thead);
+        }
+        const tbody = document.createElement('tbody');
+        data.comparison.rows.forEach((row, ri) => {
+          const tr = document.createElement('tr');
+          const cells = Array.isArray(row) ? row : (row.cells || []);
+          const rowAt = (typeof row === 'object' && !Array.isArray(row) && row.at_s !== undefined)
+            ? row.at_s
+            : (0.35 + ri * 0.42);
+          cells.forEach((cell, ci) => {
+            const td = document.createElement('td');
+            td.textContent = cell;
+            if (ci === 0) td.className = 'dim';
+            else if (ci === hlCol) td.className = 'hl';
+            else td.className = 'dim-muted';
+            tr.appendChild(td);
+          });
+          registerAnim(tr, rowAt, 0.42, 'html', 12);
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        registerAnim(wrap, 0.2, 0.45, 'html', 16);
+        root.appendChild(wrap);
+      }
+
+      if (hasQuote) {
+        const qb = document.createElement('div');
+        qb.className = 'quote-box';
+        const qm = document.createElement('div');
+        qm.className = 'quote-mark';
+        qm.textContent = '“';
+        const qt = document.createElement('div');
+        qt.className = 'quote-text';
+        qt.textContent = data.quote.text;
+        qb.append(qm, qt);
+        if (data.quote.author || data.quote.sub) {
+          const meta = document.createElement('div');
+          meta.className = 'quote-meta';
+          if (data.quote.author) {
+            const strong = document.createElement('strong');
+            strong.textContent = data.quote.author;
+            meta.appendChild(strong);
+          }
+          if (data.quote.sub) {
+            const sp = document.createElement('span');
+            sp.textContent = data.quote.sub;
+            meta.appendChild(sp);
+          }
+          qb.appendChild(meta);
+        }
+        registerAnim(qb, 0.24, 0.58, 'html', 24, true);
+        root.appendChild(qb);
+      }
+
       if (hasDiagram) {
         const NS = 'http://www.w3.org/2000/svg';
         const wrap = document.createElement('div');
         wrap.className = 'diagram-wrap';
         const dw = data.diagram.width || 1600;
-        const dh = data.diagram.height || 520;
+        const dh = data.diagram.height || 560;
         const svg = document.createElementNS(NS, 'svg');
         svg.setAttribute('viewBox', `0 0 ${dw} ${dh}`);
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
         const cs = getComputedStyle(document.documentElement);
-        const colAccent = cs.getPropertyValue('--accent').trim() || '#0064d9';
+        const colAccent = cs.getPropertyValue('--accent').trim() || '#0284c7';
+        const colAccent2 = cs.getPropertyValue('--accent2').trim() || '#818cf8';
         const colSurface = cs.getPropertyValue('--surface').trim() || '#ffffff';
         const colBorder = cs.getPropertyValue('--border').trim() || '#cfd8e1';
-        const colText = cs.getPropertyValue('--text').trim() || '#1d2d3e';
-        const colMuted = cs.getPropertyValue('--muted').trim() || '#475e75';
-        const colAccentSoft = cs.getPropertyValue('--accent-soft').trim() || '#ebf3ff';
+        const colText = cs.getPropertyValue('--text').trim() || '#0f172a';
+        const colMuted = cs.getPropertyValue('--muted').trim() || '#475569';
+        const colAccentSoft = cs.getPropertyValue('--accent-soft').trim() || 'rgba(2,132,199,0.10)';
+        const isLight = document.body.classList.contains('theme-light');
 
         const defs = document.createElementNS(NS, 'defs');
         const mkMarker = (id, color) => {
@@ -382,50 +755,91 @@
           return m;
         };
         defs.appendChild(mkMarker('arr-accent', colAccent));
+        defs.appendChild(mkMarker('arr-accent2', colAccent2));
         defs.appendChild(mkMarker('arr-muted', colMuted));
+        defs.appendChild(mkMarker('arr-danger', '#ef4444'));
+
+        const filt = document.createElementNS(NS, 'filter');
+        filt.setAttribute('id', 'glow');
+        filt.innerHTML = '<feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>';
+        defs.appendChild(filt);
         svg.appendChild(defs);
 
         const mkEl = (tag, attrs) => {
           const el = document.createElementNS(NS, tag);
-          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+          for (const [k, v] of Object.entries(attrs)) {
+            if (v !== '' && v !== null && v !== undefined) el.setAttribute(k, String(v));
+          }
           return el;
         };
 
         // Optional background groups / swimlanes
-        for (const g of (data.diagram.groups || [])) {
-          svg.appendChild(mkEl('rect', {
-            x: g.x, y: g.y, width: g.w, height: g.h, rx: 20,
-            fill: g.fill || 'rgba(0,100,217,0.04)',
+        (data.diagram.groups || []).forEach((g, gi) => {
+          const gg = mkEl('g', {});
+          gg.appendChild(mkEl('rect', {
+            x: g.x, y: g.y, width: g.w, height: g.h, rx: 22,
+            fill: g.fill || (isLight ? 'rgba(2,132,199,0.04)' : 'rgba(255,255,255,0.03)'),
             stroke: g.stroke || colBorder,
-            'stroke-width': 2,
+            'stroke-width': 1.8,
             'stroke-dasharray': g.dashed ? '8 6' : ''
           }));
           if (g.label) {
             const gl = mkEl('text', {
               x: g.x + 22, y: g.y + 30,
               fill: g.label_color || colAccent,
-              'font-size': 15, 'font-weight': 800, 'letter-spacing': '0.1em'
+              'font-size': 14.5, 'font-weight': 800, 'letter-spacing': '0.11em'
             });
             gl.textContent = g.label.toUpperCase();
-            svg.appendChild(gl);
+            gg.appendChild(gl);
           }
-        }
+          registerAnim(gg, g.at_s ?? (0.1 + gi * 0.15), 0.45, 'svg', 8);
+          svg.appendChild(gg);
+        });
 
         const byId = {};
         for (const n of data.diagram.nodes) byId[n.id] = n;
 
-        // Edges drawn beneath nodes
-        for (const e of (data.diagram.edges || [])) {
+        const packetLayer = mkEl('g', {});
+        const labelLayer = mkEl('g', {});
+        const edgesSpec = data.diagram.edges || [];
+        edgesSpec.forEach((e, ei) => {
           const a = byId[e.from];
           const b = byId[e.to];
-          if (!a || !b) continue;
-          const color = e.tone === 'muted' ? colMuted : (e.color || colAccent);
+          if (!a || !b) return;
+          const color = e.tone === 'muted' ? colMuted
+            : (e.tone === 'accent2' ? colAccent2
+            : (e.tone === 'danger' ? '#ef4444' : (e.color || colAccent)));
+          const markerId = e.tone === 'muted' ? 'arr-muted'
+            : (e.tone === 'accent2' ? 'arr-accent2'
+            : (e.tone === 'danger' ? 'arr-danger' : 'arr-accent'));
+
           const x1 = e.from_side === 'bottom' ? a.x + a.w / 2 : (e.from_side === 'top' ? a.x + a.w / 2 : (e.from_side === 'left' ? a.x : a.x + a.w));
           const y1 = e.from_side === 'bottom' ? a.y + a.h : (e.from_side === 'top' ? a.y : a.y + a.h / 2);
           const x2 = e.to_side === 'top' ? b.x + b.w / 2 : (e.to_side === 'bottom' ? b.x + b.w / 2 : (e.to_side === 'right' ? b.x + b.w : b.x));
           const y2 = e.to_side === 'top' ? b.y : (e.to_side === 'bottom' ? b.y + b.h : b.y + b.h / 2);
           let d;
-          if (Math.abs(y1 - y2) < 8 || Math.abs(x1 - x2) < 8) {
+          let labelDefaultX = (x1 + x2) / 2;
+          let labelDefaultY = (y1 + y2) / 2 - 12;
+          if (Array.isArray(e.points) && e.points.length > 0) {
+            const pts = [[x1, y1], ...e.points, [x2, y2]];
+            const r = 16;
+            d = `M ${pts[0][0]} ${pts[0][1]}`;
+            for (let i = 1; i < pts.length - 1; i++) {
+              const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+              const v1x = p1[0] - p0[0], v1y = p1[1] - p0[1];
+              const v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+              const l1 = Math.hypot(v1x, v1y) || 1, l2 = Math.hypot(v2x, v2y) || 1;
+              const cr = Math.min(r, l1 / 2, l2 / 2);
+              const sx = p1[0] - (v1x / l1) * cr, sy = p1[1] - (v1y / l1) * cr;
+              const ex = p1[0] + (v2x / l2) * cr, ey = p1[1] + (v2y / l2) * cr;
+              d += ` L ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${p1[0]} ${p1[1]} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+            }
+            const last = pts[pts.length - 1];
+            d += ` L ${last[0]} ${last[1]}`;
+            const midSeg = Math.floor((pts.length - 1) / 2);
+            labelDefaultX = (pts[midSeg][0] + pts[midSeg + 1][0]) / 2;
+            labelDefaultY = (pts[midSeg][1] + pts[midSeg + 1][1]) / 2 - 14;
+          } else if (Math.abs(y1 - y2) < 8 || Math.abs(x1 - x2) < 8) {
             d = `M ${x1} ${y1} L ${x2} ${y2}`;
           } else if (e.from_side === 'bottom' || e.from_side === 'top') {
             const my = (y1 + y2) / 2;
@@ -434,85 +848,162 @@
             const mx = (x1 + x2) / 2;
             d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
           }
-          svg.appendChild(mkEl('path', {
+          const path = mkEl('path', {
             d, fill: 'none', stroke: color, 'stroke-width': e.width || 3,
             'stroke-dasharray': e.dashed ? '7 6' : '',
-            'marker-end': e.tone === 'muted' ? 'url(#arr-muted)' : 'url(#arr-accent)'
-          }));
+            'marker-end': `url(#${markerId})`,
+            'stroke-linecap': 'round'
+          });
+          svg.appendChild(path);
+          const edgeAt = e.at_s ?? (0.55 + ei * 0.35);
+          if (animate) {
+            const len = path.getTotalLength();
+            __edgeDrawItems.push({ el: path, len, at: edgeAt, dur: 0.55, dashed: !!e.dashed });
+            if (e.packet || data.diagram.animate_packets) {
+              const dot = mkEl('circle', {
+                r: e.packet_r || 6.5,
+                fill: e.packet_color || (e.tone === 'danger' ? '#ef4444' : (e.tone === 'accent2' ? colAccent2 : colAccent)),
+                filter: 'url(#glow)',
+                opacity: 0
+              });
+              packetLayer.appendChild(dot);
+              __packetItems.push({ el: dot, path, len, at: edgeAt + 0.35, period: e.period_s || 2.1 });
+            }
+          }
           if (e.label) {
-            const lx = (x1 + x2) / 2 + (e.lx || 0);
-            const ly = (y1 + y2) / 2 - 10 + (e.ly || 0);
-            const tw = Math.max(54, e.label.length * 8.5 + 18);
-            svg.appendChild(mkEl('rect', {
-              x: lx - tw / 2, y: ly - 15, width: tw, height: 24, rx: 12,
-              fill: colSurface, stroke: colBorder, 'stroke-width': 1.2
+            const lg = mkEl('g', {});
+            const lx = Array.isArray(e.label_pos) ? e.label_pos[0] : (labelDefaultX + (e.lx || 0));
+            const ly = Array.isArray(e.label_pos) ? e.label_pos[1] : (labelDefaultY + (e.ly || 0));
+            const tw = Math.max(58, e.label.length * 8.4 + 22);
+            lg.appendChild(mkEl('rect', {
+              x: lx - tw / 2, y: ly - 15, width: tw, height: 26, rx: 13,
+              fill: isLight ? '#ffffff' : '#0f172a', stroke: colBorder, 'stroke-width': 1.4
             }));
             const lt = mkEl('text', {
-              x: lx, y: ly + 1.5, 'text-anchor': 'middle',
-              fill: e.color || colMuted, 'font-size': 13, 'font-weight': 700
+              x: lx, y: ly + 2.5, 'text-anchor': 'middle',
+              fill: e.color || colText, 'font-size': 13, 'font-weight': 700
             });
             lt.textContent = e.label;
-            svg.appendChild(lt);
+            lg.appendChild(lt);
+            registerAnim(lg, edgeAt + 0.25, 0.35, 'svg', 6);
+            labelLayer.appendChild(lg);
           }
-        }
+        });
+        svg.appendChild(packetLayer);
+        svg.appendChild(labelLayer);
 
         // Nodes
-        for (const n of data.diagram.nodes) {
-          const isAccent = n.variant === 'accent';
-          const isSoft = n.variant === 'soft';
-          const isSuccess = n.variant === 'success';
-          const isWarn = n.variant === 'warn';
-          let fill = colSurface, stroke = colBorder, titleCol = colText, badgeBg = colAccentSoft, badgeCol = colAccent;
-          if (isAccent) { fill = colAccent; stroke = colAccent; titleCol = '#ffffff'; badgeBg = 'rgba(255,255,255,0.22)'; badgeCol = '#ffffff'; }
-          if (isSoft) { fill = colAccentSoft; stroke = colAccent; }
-          if (isSuccess) { fill = '#e7f6ec'; stroke = '#107e3e'; badgeBg = '#107e3e'; badgeCol = '#ffffff'; }
-          if (isWarn) { fill = '#fff3d6'; stroke = '#c26a00'; badgeBg = '#c26a00'; badgeCol = '#ffffff'; }
+        data.diagram.nodes.forEach((n, ni) => {
+          const v = n.variant || 'default';
+          let fill = isLight ? '#ffffff' : 'rgba(255,255,255,0.06)';
+          let stroke = colBorder;
+          let titleCol = colText;
+          let subCol = colMuted;
+          let badgeBg = colAccentSoft;
+          let badgeCol = colAccent;
+          if (v === 'accent') {
+            fill = colAccent; stroke = colAccent; titleCol = isLight ? '#ffffff' : '#042f2e';
+            subCol = isLight ? 'rgba(255,255,255,0.88)' : 'rgba(4,47,46,0.82)';
+            badgeBg = isLight ? 'rgba(255,255,255,0.22)' : 'rgba(4,47,46,0.16)'; badgeCol = titleCol;
+          } else if (v === 'accent2') {
+            fill = colAccent2; stroke = colAccent2; titleCol = '#0f172a'; subCol = 'rgba(15,23,42,0.82)';
+            badgeBg = 'rgba(15,23,42,0.14)'; badgeCol = '#0f172a';
+          } else if (v === 'soft') {
+            fill = colAccentSoft; stroke = colAccent;
+          } else if (v === 'success') {
+            fill = isLight ? '#ecfdf5' : 'rgba(34,197,94,0.14)'; stroke = '#16a34a';
+            badgeBg = '#16a34a'; badgeCol = '#ffffff';
+          } else if (v === 'warn') {
+            fill = isLight ? '#fff7ed' : 'rgba(249,115,22,0.16)'; stroke = '#ea580c';
+            badgeBg = '#ea580c'; badgeCol = '#ffffff';
+          } else if (v === 'danger') {
+            fill = isLight ? '#fef2f2' : 'rgba(239,68,68,0.16)'; stroke = '#dc2626';
+            badgeBg = '#dc2626'; badgeCol = '#ffffff';
+          } else if (v === 'dark') {
+            fill = '#0f172a'; stroke = '#334155'; titleCol = '#f8fafc'; subCol = '#cbd5e1';
+            badgeBg = 'rgba(56,189,248,0.2)'; badgeCol = '#38bdf8';
+          }
 
+          const nodeAt = n.at_s ?? (0.28 + ni * 0.35);
           const grp = mkEl('g', {});
+
+          const lines = Array.isArray(n.sub) ? n.sub : (n.sub ? [n.sub] : []);
+          const minH = (n.badge ? 72 : 44) + (lines.length ? 30 + (lines.length - 1) * 24 : 8) + 24;
+          const nodeH = Math.max(n.h || 0, minH);
+
+          if (n.pulse && animate) {
+            const glowRect = mkEl('rect', {
+              x: n.x - 6, y: n.y - 6, width: n.w + 12, height: nodeH + 12, rx: 22,
+              fill: 'none', stroke: stroke, 'stroke-width': 3, opacity: 0
+            });
+            svg.appendChild(glowRect);
+            __pulseItems.push({ el: glowRect, at: nodeAt + 0.3 });
+          }
+
           grp.appendChild(mkEl('rect', {
-            x: n.x, y: n.y, width: n.w, height: n.h, rx: 16,
-            fill, stroke, 'stroke-width': (isAccent || isSoft || isSuccess || isWarn) ? 2.5 : 1.8,
-            style: 'filter: drop-shadow(0 6px 14px rgba(15,23,42,0.06));'
+            x: n.x, y: n.y, width: n.w, height: nodeH, rx: 18,
+            fill, stroke, 'stroke-width': v === 'default' ? 1.8 : 2.5,
+            style: isLight ? 'filter: drop-shadow(0 8px 18px rgba(15,23,42,0.07));' : ''
           }));
 
-          let textTop = n.y + 38;
+          let textTop = n.y + 44;
           if (n.badge) {
-            const bw = Math.max(46, n.badge.length * 9.5 + 22);
+            const bw = Math.max(50, n.badge.length * 9.2 + 22);
             grp.appendChild(mkEl('rect', {
-              x: n.x + 20, y: n.y + 16, width: bw, height: 24, rx: 12,
-              fill: badgeBg
+              x: n.x + 22, y: n.y + 18, width: bw, height: 24, rx: 12, fill: badgeBg
             }));
             const bt = mkEl('text', {
-              x: n.x + 20 + bw / 2, y: n.y + 32.5, 'text-anchor': 'middle',
-              fill: badgeCol, 'font-size': 12.5, 'font-weight': 800, 'letter-spacing': '0.07em'
+              x: n.x + 22 + bw / 2, y: n.y + 34.5, 'text-anchor': 'middle',
+              fill: badgeCol, 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.07em'
             });
             bt.textContent = n.badge.toUpperCase();
             grp.appendChild(bt);
-            textTop = n.y + 68;
+            textTop = n.y + 74;
           }
 
           const tt = mkEl('text', {
-            x: n.x + 20, y: textTop,
+            x: n.x + 22, y: textTop,
             fill: titleCol, 'font-size': n.font_size || 23, 'font-weight': 800
           });
           tt.textContent = n.title || '';
           grp.appendChild(tt);
 
-          const lines = Array.isArray(n.sub) ? n.sub : (n.sub ? [n.sub] : []);
           lines.forEach((line, idx) => {
             const st = mkEl('text', {
-              x: n.x + 20, y: textTop + 28 + idx * 23,
-              fill: isAccent ? 'rgba(255,255,255,0.88)' : colMuted,
-              'font-size': 17, 'font-weight': 500
+              x: n.x + 22, y: textTop + 28 + idx * 24,
+              fill: subCol, 'font-size': 16.5, 'font-weight': 500
             });
             st.textContent = line;
             grp.appendChild(st);
           });
+
+          registerAnim(grp, nodeAt, 0.48, 'svg', 18);
           svg.appendChild(grp);
-        }
+        });
 
         wrap.appendChild(svg);
         root.appendChild(wrap);
+      }
+
+      if (Array.isArray(data.gallery) && data.gallery.length > 0) {
+        const ggrid = document.createElement('div');
+        ggrid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:8px;flex:1;min-height:0;max-height:590px;';
+        data.gallery.forEach((item, gi) => {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:var(--surface);border:1.5px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(15,23,42,0.12);';
+          const img = document.createElement('img');
+          img.src = item.src;
+          img.style.cssText = 'width:100%;flex:1;min-height:0;object-fit:cover;object-position:top center;display:block;';
+          const cap = document.createElement('div');
+          cap.style.cssText = 'padding:10px 16px;font-size:17px;font-weight:700;color:var(--text);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;';
+          const t1 = document.createElement('span'); t1.textContent = item.label || '';
+          const t2 = document.createElement('span'); t2.textContent = item.tag || ''; t2.style.cssText = 'font-size:12.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);';
+          cap.append(t1, t2);
+          card.append(img, cap);
+          registerAnim(card, item.at_s ?? (0.25 + gi * 0.45), 0.5, 'html', 20, true);
+          ggrid.appendChild(card);
+        });
+        root.appendChild(ggrid);
       }
 
       if (data.footer || data.footer_right) {
@@ -523,8 +1014,12 @@
         const r = document.createElement('span');
         r.textContent = data.footer_right || '';
         f.append(l, r);
+        registerAnim(f, 0.15, 0.4, 'html', 8);
         root.appendChild(f);
       }
+
+      // Initialize frame 0 or final settled frame
+      window.__pdvCardSeek(animate ? 0.0 : 999.0);
     };
   </script>
 </body>

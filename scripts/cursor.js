@@ -1,4 +1,4 @@
-// Injected visual cursor, click ripple, highlight ring, smooth scroll & zoom.
+// Injected visual cursor, click ripple, highlight ring, spotlight dim, blur masks, overlay badges, smooth scroll & zoom.
 // Easing curves and ripple styling adapted from Stageshow (MIT, Copyright (c) 2026 Benji Taylor).
 (() => {
   if (window.__pdv && window.__pdv.ready) return;
@@ -75,7 +75,7 @@
       margin: -22px 0 0 -22px;
       border-radius: 50%;
       border: 2.5px solid var(--pdv-accent, #38bdf8);
-      background: rgba(56, 189, 248, 0.18);
+      background: color-mix(in srgb, var(--pdv-accent, #38bdf8) 18%, transparent);
       pointer-events: none;
       z-index: 2147483645;
       animation: __pdv-ripple-anim 0.55s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
@@ -87,25 +87,83 @@
     .__pdv-highlight {
       position: fixed;
       border: 2.5px solid var(--pdv-accent, #38bdf8);
-      border-radius: 10px;
-      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.20), 0 8px 30px rgba(0, 0, 0, 0.28);
-      background: rgba(56, 189, 248, 0.06);
+      border-radius: 12px;
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--pdv-accent, #38bdf8) 22%, transparent), 0 8px 30px rgba(0, 0, 0, 0.24);
+      background: color-mix(in srgb, var(--pdv-accent, #38bdf8) 6%, transparent);
       pointer-events: none;
       z-index: 2147483642;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .__pdv-spotlight {
+      position: fixed;
+      border: 2.5px solid var(--pdv-accent, #38bdf8);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, var(--pdv-dim, 0.58)),
+                  0 0 0 6px color-mix(in srgb, var(--pdv-accent, #38bdf8) 28%, transparent);
+      pointer-events: none;
+      z-index: 2147483641;
+      transition: opacity 0.28s ease;
     }
     .__pdv-label {
       position: fixed;
       background: #0f172a;
       color: #f8fafc;
-      border: 1px solid var(--pdv-accent, #38bdf8);
+      border: 1.5px solid var(--pdv-accent, #38bdf8);
       border-radius: 999px;
-      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-      padding: 6px 12px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+      font: 700 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      letter-spacing: 0.01em;
+      padding: 8px 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.38);
       pointer-events: none;
       z-index: 2147483644;
       white-space: nowrap;
+    }
+    .__pdv-badge {
+      position: fixed;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font: 700 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 2147483646;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .__pdv-badge.pos-tl { top: 18px; left: 20px; }
+    .__pdv-badge.pos-tr { top: 18px; right: 20px; }
+    .__pdv-badge.pos-bl { bottom: 18px; left: 20px; }
+    .__pdv-badge.pos-br { bottom: 18px; right: 20px; }
+    .__pdv-badge.tone-dark {
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .__pdv-badge.tone-accent {
+      background: var(--pdv-accent, #0284c7);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.20);
+    }
+    .__pdv-badge.tone-warn {
+      background: rgba(194, 65, 12, 0.92);
+      color: #fff7ed;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .__pdv-badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pdv-accent, #38bdf8);
+      flex-shrink: 0;
+    }
+    .__pdv-badge.tone-warn .__pdv-badge-dot { background: #fde68a; }
+    .__pdv-masked {
+      filter: blur(7px) !important;
+      user-select: none !important;
     }
   `;
 
@@ -205,6 +263,10 @@
     document.querySelectorAll('.__pdv-highlight, .__pdv-label').forEach((n) => n.remove());
   }
 
+  function clearSpotlight() {
+    document.querySelectorAll('.__pdv-spotlight, .__pdv-spot-label').forEach((n) => n.remove());
+  }
+
   function highlightRect(rect, label) {
     const { layer } = ensureLayer(state.accent);
     const pad = 6;
@@ -219,12 +281,80 @@
       const pill = document.createElement('div');
       pill.className = '__pdv-label';
       pill.textContent = label;
-      const top = rect.top - 36 > 8 ? rect.top - 36 : rect.bottom + 12;
-      pill.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.left))}px`;
-      pill.style.top = `${Math.max(8, Math.min(window.innerHeight - 36, top))}px`;
+      const hasBadgeTL = !!document.querySelector('.__pdv-badge.pos-tl');
+      const minTop = (hasBadgeTL && rect.left < 540) ? 66 : 12;
+      let top = rect.top - 42 >= minTop ? rect.top - 42 : rect.bottom + 14;
+      if (top > window.innerHeight - 44) top = Math.max(minTop, rect.top + 12);
+      pill.style.left = `${Math.max(12, Math.min(window.innerWidth - 340, rect.left))}px`;
+      pill.style.top = `${Math.max(minTop, Math.min(window.innerHeight - 44, top))}px`;
       layer.appendChild(pill);
     }
     return box;
+  }
+
+  function spotlightRect(rect, label, dimOpacity = 0.56) {
+    clearSpotlight();
+    const { layer } = ensureLayer(state.accent);
+    const pad = 10;
+    const box = document.createElement('div');
+    box.className = '__pdv-spotlight';
+    box.style.setProperty('--pdv-dim', String(dimOpacity));
+    box.style.left = `${Math.max(2, rect.left - pad)}px`;
+    box.style.top = `${Math.max(2, rect.top - pad)}px`;
+    box.style.width = `${Math.max(16, rect.width + pad * 2)}px`;
+    box.style.height = `${Math.max(16, rect.height + pad * 2)}px`;
+    layer.appendChild(box);
+    if (label) {
+      const pill = document.createElement('div');
+      pill.className = '__pdv-label __pdv-spot-label';
+      pill.textContent = label;
+      const hasBadgeTL = !!document.querySelector('.__pdv-badge.pos-tl');
+      const minTop = (hasBadgeTL && rect.left < 540) ? 66 : 12;
+      let top = rect.top - 46 >= minTop ? rect.top - 46 : rect.bottom + 16;
+      if (top > window.innerHeight - 46) top = Math.max(minTop, rect.top + 14);
+      pill.style.left = `${Math.max(14, Math.min(window.innerWidth - 380, rect.left))}px`;
+      pill.style.top = `${Math.max(minTop, Math.min(window.innerHeight - 46, top))}px`;
+      layer.appendChild(pill);
+    }
+    return box;
+  }
+
+  function setBadge(text, position = 'tl', tone = 'dark', id = 'main') {
+    const { layer } = ensureLayer(state.accent);
+    const key = `__pdv-badge-${id}`;
+    const existing = document.getElementById(key);
+    if (existing) existing.remove();
+    if (!text) return;
+    const el = document.createElement('div');
+    el.id = key;
+    el.className = `__pdv-badge pos-${position} tone-${tone}`;
+    const dot = document.createElement('span');
+    dot.className = '__pdv-badge-dot';
+    const txt = document.createElement('span');
+    txt.textContent = text;
+    el.append(dot, txt);
+    layer.appendChild(el);
+  }
+
+  function clearBadges() {
+    document.querySelectorAll('.__pdv-badge').forEach((n) => n.remove());
+  }
+
+  function maskSelectors(selectors) {
+    let count = 0;
+    const list = Array.isArray(selectors) ? selectors : [selectors];
+    for (const sel of list) {
+      if (!sel) continue;
+      document.querySelectorAll(sel).forEach((el) => {
+        el.classList.add('__pdv-masked');
+        count++;
+      });
+    }
+    return count;
+  }
+
+  function clearMasks() {
+    document.querySelectorAll('.__pdv-masked').forEach((el) => el.classList.remove('__pdv-masked'));
   }
 
   function findScrollableContainer() {
@@ -303,7 +433,13 @@
     hideCursor,
     showCursor,
     clearHighlights,
+    clearSpotlight,
     highlightRect,
+    spotlightRect,
+    setBadge,
+    clearBadges,
+    maskSelectors,
+    clearMasks,
     smoothScroll,
     zoomTo,
     resetZoom,

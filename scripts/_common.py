@@ -28,7 +28,10 @@ DEFAULT_VIDEO = {
     "accent": "#38bdf8",
     "quality": 92,
     "headed": False,
+    "embed_captions": True,
     "burn_captions": False,
+    "caption_lang": "eng",
+    "caption_title": "English",
     "bypass_csp": False,
     "music": None,
     "music_volume_db": -22,
@@ -141,6 +144,22 @@ def resolve_url(base_url: str, url: str) -> str:
     if url.startswith(("http://", "https://", "file://", "data:")):
         return url
     return base_url.rstrip("/") + "/" + url.lstrip("/")
+
+
+def resolve_beat_time(spec: dict[str, Any], segment_timings: list[dict[str, Any]] | None, default: float = 0.0) -> float:
+    """Resolve an animation or action timestamp from explicit at_s OR narration segment_timings (at_seg / at_seg_offset / at_seg_frac)."""
+    if "at_s" in spec and spec["at_s"] is not None:
+        return float(spec["at_s"])
+    if "at_seg" in spec and segment_timings:
+        idx = int(spec["at_seg"])
+        if 0 <= idx < len(segment_timings):
+            seg = segment_timings[idx]
+            s0 = float(seg.get("start_s", 0.0))
+            s1 = float(seg.get("end_s", s0))
+            if "at_seg_frac" in spec:
+                return s0 + max(0.0, s1 - s0) * float(spec["at_seg_frac"])
+            return s0 + float(spec.get("at_seg_offset", 0.0))
+    return float(default)
 
 
 def selected_scenes(config: dict[str, Any], scene_filter: str | None) -> list[dict[str, Any]]:

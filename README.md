@@ -10,14 +10,13 @@ It interviews you first, checks dependencies (and asks before installing anythin
 
 ## Features
 
-- **Real UI recording (no faked screens):** Animated SVG cursor, eased bezier motion, click ripples, focus highlights, smooth auto-scrolling inside dashboard containers, and human-paced typing.
-- **Zero leaked modals & exact timing:** Every web scene opens on a fresh isolated browser page, and `setup_actions` run *before* `t=0` so frame 1 always matches the narration immediately.
-- **Local, offline narration:** Primary TTS via [`kokoro-onnx`](https://github.com/thewh1teagle/kokoro-onnx) (Kokoro-82M v1.0, Apache 2.0 weights — natural voices, fast on CPU, no cloud calls). Optional `piper-tts` or macOS `say` fallbacks.
-- **Human-first script writing:** Built-in rules remind the agent to explain acronyms on first mention, keep raw IDs/table names on screen only, and write conversational narration for real audiences.
-- **SVG Flowchart & Architecture Slides:** Declarative HTML/CSS/SVG cards inherit your app's exact color palette (`video.palette`) — rendered via Playwright, so `ffmpeg` needs no `drawtext`/`libass`.
-- **Smooth transitions & captions:** Configurable per-scene transitions (`smoothleft` across pages, `dissolve` inside the same modal/view), EBU R128 loudness normalization (`-16 LUFS`), sidecar `.srt`/`.vtt` subtitles, optional burned-in captions (`--burn-captions`), and optional ducked background music (`--music`).
-- **Automated quality gates:** `verify.py` checks streams, resolution, FPS, codec, duration accuracy, per-scene A/V drift, loudness, long silences, blank frames, low frame counts, browser console/HTTP errors, and builds `build/contact_sheet.png`.
-- **Single-scene rebuilds:** Edit any one scene in `demo.json` and rebuild just that clip with `--scene <id>`.
+- **Real UI & Electron recording (no faked screens):** Animated SVG cursor, eased bezier motion, click ripples, focus highlights, spotlight dimming, sanitization blur masks, chapter overlay pills, smooth auto-scrolling inside dashboard containers, human-paced typing, and optional `cdp_url` attachment for Electron desktop apps.
+- **Zero leaked modals & exact timing:** Every web scene opens on a fresh isolated browser page, and `setup_actions` / `mask_selectors` run *before* `t=0` so frame 1 always matches the narration immediately. `manifest.json` saves after every scene for clean batch-by-batch building and resume.
+- **Single- or multi-speaker offline narration:** Primary TTS via [`kokoro-onnx`](https://github.com/thewh1teagle/kokoro-onnx) (Kokoro-82M v1.0, Apache 2.0 weights — natural voices, fast on CPU, no cloud calls). Supports weighted Kokoro voice blending (`am_fenrir:0.60+am_liam:0.40`), inline/map IPA phoneme overrides (`[word](/ipa/)`, auto-stripped from subtitles), long-segment sub-chunking (`max_chunk_phonemes`), automatic WPM pacing warnings, smart `0.72s` post-question pauses, dual-host `segments` with exact `segment_timings`, and interactive HTML voice auditioning (`--sample --audition-html`). Optional `piper`, `say`, `edge`, or `openai` engines.
+- **Animated SVG Flowcharts & Narration-Synced Slides:** Deterministic 30fps motion cards (`animate: true`) with moving packet dots, rounded-corner routed SVG `points` waypoints + `label_pos` (plus automatic edge-intersects-node overlap warnings in `cards.py`), pulsing active halos, animated `metrics` count-up callouts, `comparison` tables, `quote` cards, `chapter` openers, and exact `at_seg` / `at_seg_offset` / `at_seg_frac` beat timing tied directly to measured speech — all matching `video.palette` with zero `drawtext`/`libass` dependencies.
+- **Native toggleable subtitles, split-screen, speed ramps & MP4 chapters:** Default **`mov_text` soft subtitle track** embedded right inside the MP4 (toggle ON/OFF in QuickTime, VLC, Safari, Chrome), plus sidecar `.srt`/`.vtt` and optional single-pass `--burn-captions`. Also includes a side-by-side `split` compositor, clean speed-ramp pills (`>= 1.75×`), `FFMETADATA1` chapter markers, EBU R128 loudness normalization (`-16 LUFS`), TV-range `yuv420p` encoding, and optional ducked background music (`--music`).
+- **Automated quality gates & batch QA:** `verify.py` checks streams, resolution, FPS, codec, duration accuracy, per-scene A/V drift, loudness, long silences, blank frames, low frame counts, browser console/HTTP errors, and builds `build/contact_sheet.png`. `SKILL.md` enforces an adaptive `grill-me` alignment interview, direct repo study, and batch-by-batch visual review before final stitching.
+- **Single-scene & batch rebuilds:** Edit any scene(s) in `demo.json` and rebuild just those clips with `--scene <id1,id2>`.
 
 ---
 
@@ -44,10 +43,14 @@ When prompted by the skill (or directly if you choose):
 python3 scripts/check_deps.py --install-deps --install-playwright --download-models
 ```
 
-### 2. Audition offline voices
+### 2. Audition offline voices (including blends)
 ```bash
 python3 scripts/tts.py --list-voices
-python3 scripts/tts.py --sample "Welcome to our quick product walkthrough." --voices af_heart,am_michael,bf_emma --sample-dir ./samples
+python3 scripts/tts.py \
+  --sample "Welcome to our quick product walkthrough." \
+  --voices "af_heart,am_michael,am_fenrir,am_michael:0.65+am_fenrir:0.35,bf_emma" \
+  --sample-dir ./samples --audition-html
+open ./samples/audition.html
 ```
 
 ### 3. Build a demo from `demo.json`
@@ -120,7 +123,7 @@ Built live against the public [`playwright.dev`](https://playwright.dev/) site f
 ├── references/
 │   ├── interview.md          # Pre-demo interview checklist
 │   ├── script-schema.md      # demo.json specification
-│   ├── lessons-learned.md    # 11 field-tested production demo rules
+│   ├── lessons-learned.md    # 22 field-tested production demo rules
 │   └── troubleshooting.md    # Platform notes & common fixes
 ├── templates/
 │   ├── title-card.html       # Palette-aware HTML/CSS + SVG flowchart card renderer

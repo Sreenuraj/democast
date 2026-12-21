@@ -21,6 +21,7 @@ from _common import (  # noqa: E402
     load_demo,
     load_manifest,
     media_duration,
+    resolve_beat_time,
     resolve_url,
     save_manifest,
     selected_scenes,
@@ -82,10 +83,19 @@ def _element_box(page: Page, selector: str, scroll_into_view: bool = False) -> d
     return box
 
 
-def _run_action(page: Page, action: dict[str, Any], base_url: str, accent: str, t_start: float, target_dur: float) -> None:
-    # Optional phrase-locked timestamp relative to scene start
-    if "at_s" in action:
-        wait_s = float(action["at_s"]) - (time.monotonic() - t_start)
+def _run_action(
+    page: Page,
+    action: dict[str, Any],
+    base_url: str,
+    accent: str,
+    t_start: float,
+    target_dur: float,
+    segment_timings: list[dict[str, Any]] | None = None,
+) -> None:
+    # Optional phrase-locked timestamp relative to scene start (supports at_s or at_seg/at_seg_frac/at_seg_offset)
+    if "at_s" in action or "at_seg" in action:
+        beat_s = resolve_beat_time(action, segment_timings, 0.0)
+        wait_s = beat_s - (time.monotonic() - t_start)
         if wait_s > 0.01:
             page.wait_for_timeout(int(wait_s * 1000))
 
@@ -178,6 +188,52 @@ def _run_action(page: Page, action: dict[str, Any], base_url: str, accent: str, 
 
     if kind == "clear_highlights":
         page.evaluate("() => window.__pdv.clearHighlights()")
+        return
+
+    if kind == "spotlight":
+        b = _element_box(page, action["selector"], bool(action.get("scroll_into_view", False)))
+        rect = {"left": b["x"], "top": b["y"], "width": b["width"], "height": b["height"]}
+        dim = float(action.get("dim", 0.56))
+        page.evaluate(
+            "([r, lbl, d]) => window.__pdv.spotlightRect(r, lbl, d)",
+            [rect, action.get("label"), dim],
+        )
+        hold_ms = int(action.get("ms", 1800))
+        if hold_ms > 0:
+            page.wait_for_timeout(hold_ms)
+        if action.get("clear", False):
+            page.evaluate("() => window.__pdv.clearSpotlight()")
+        return
+
+    if kind == "clear_spotlight":
+        page.evaluate("() => window.__pdv.clearSpotlight()")
+        return
+
+    if kind == "mask":
+        sels = action.get("selectors") or ([action["selector"]] if action.get("selector") else [])
+        page.evaluate("sels => window.__pdv.maskSelectors(sels)", sels)
+        return
+
+    if kind == "clear_masks":
+        page.evaluate("() => window.__pdv.clearMasks()")
+        return
+
+    if kind == "badge":
+        page.evaluate(
+            "([txt, pos, tone, id]) => window.__pdv.setBadge(txt, pos, tone, id)",
+            [
+                action.get("text", ""),
+                action.get("position", "tl"),
+                action.get("tone", "dark"),
+                action.get("id", "main"),
+            ],
+        )
+        if action.get("ms"):
+            page.wait_for_timeout(int(action["ms"]))
+        return
+
+    if kind == "clear_badge":
+        page.evaluate("() => window.__pdv.clearBadges()")
         return
 
     if kind == "scroll":
@@ -312,7 +368,9 @@ def _encode_frames(
         "-i",
         str(concat_file),
         "-vf",
-        f"fps={fps},scale={width}:{height}:flags=lanczos,format=yuv420p",
+        f"fps={fps},scale={width}:{height}:flags=lanczos:in_range=full:out_range=tv,format=yuv420p",
+        "-color_range",
+        "tv",
         "-t",
         f"{total_dur:.4f}",
         "-c:v",
@@ -348,190 +406,253 @@ def record_scenes(demo_path: str | Path, scene_filter: str | None = None, headed
     bypass_csp = bool(vcfg.get("bypass_csp", False))
     headed = headed_override or bool(vcfg.get("headed", False))
 
-    scenes = [s for s in selected_scenes(config, scene_filter) if s.get("type", "web") == "web"]
+    scenes = [s for s in selected_scenes(config, scene_filter) if s.get("type", "web") in ("web", "electron")]
     if not scenes:
-        print("[record] No web scenes selected.")
+        print("[record] No web/electron scenes selected.")
         return 0
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=not headed,
-            args=["--disable-dev-shm-usage", "--font-render-hinting=none"],
-        )
-        context = browser.new_context(
-            viewport={"width": width, "height": height},
-            device_scale_factor=dsf,
-            bypass_csp=bypass_csp,
-            reduced_motion="no-preference",
-        )
+    web_scenes = [s for s in scenes if not s.get("cdp_url") and s.get("type", "web") == "web"]
+    ext_scenes = [s for s in scenes if s.get("cdp_url") or s.get("type") == "electron"]
 
-        for scene in scenes:
-            # Always open a fresh isolated page per scene so open modals, stale tabs,
-            # or previous scroll offsets never leak into the next scene.
-            page = context.new_page()
-            sid = scene["id"]
-            entry = manifest["scenes"].get(sid) or {}
-            target_dur = float(entry.get("audio_duration_s") or scene.get("duration_s") or 5.0)
-            ignore_http = {int(c) for c in (scene.get("ignore_http_statuses") or [404])}
-            console_errors: list[str] = []
-            page_errors: list[str] = []
-            http_errors: list[str] = []
+    def _record_one(page: Page, ctx, scene: dict[str, Any], attached: bool) -> None:
+        sid = scene["id"]
+        scene_accent = str(scene.get("accent", accent))
+        entry = manifest["scenes"].get(sid) or {}
+        target_dur = float(entry.get("audio_duration_s") or scene.get("duration_s") or 5.0)
+        ignore_http = {int(c) for c in (scene.get("ignore_http_statuses") or [404])}
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        http_errors: list[str] = []
 
-            def on_console(msg):
-                if msg.type == "error":
-                    console_errors.append(msg.text[:300])
+        def on_console(msg):
+            if msg.type == "error":
+                console_errors.append(msg.text[:300])
 
-            def on_pageerror(err):
-                page_errors.append(str(err)[:300])
+        def on_pageerror(err):
+            page_errors.append(str(err)[:300])
 
-            def on_response(resp):
-                try:
-                    status = resp.status
-                    if status >= 400 and status not in ignore_http:
-                        http_errors.append(f"{status} {resp.url[:160]}")
-                except Exception:
-                    pass
-
-            page.on("console", on_console)
-            page.on("pageerror", on_pageerror)
-            page.on("response", on_response)
-
-            url = resolve_url(base_url, scene["url"])
-            print(f"[record] {sid}: navigating -> {url} (target {target_dur:.2f}s)")
-            page.goto(url, wait_until="domcontentloaded", timeout=30000)
-            _wait_ready(
-                page,
-                scene.get("wait_for"),
-                int(scene.get("wait_ms", 500)),
-                wait_not_text=scene.get("wait_not_text"),
-            )
-            _inject_cursor(page, accent)
-
-            # Run setup_actions BEFORE t=0 so frame 1 opens cleanly on the exact target
-            # tab, modal, or filter described at the start of the scene's narration.
-            for setup_act in scene.get("setup_actions") or []:
-                _run_action(page, setup_act, base_url, accent, time.monotonic(), target_dur)
-            if scene.get("setup_actions"):
-                _inject_cursor(page, accent)
-                if scene.get("setup_wait_ms", 300):
-                    page.wait_for_timeout(int(scene.get("setup_wait_ms", 300)))
-
-            # Warm initial cursor spot near upper-left margin (or custom start_cursor)
-            if scene.get("show_cursor_on_start", True):
-                sx, sy = scene.get("start_cursor", [120, 120])
-                page.evaluate("([x,y]) => window.__pdv && window.__pdv.place(x, y)", [sx, sy])
-
-            tmp_dir = Path(tempfile.mkdtemp(prefix=f"pdv_{sid}_"))
-            frames: list[tuple[float, Path]] = []
-            frame_counter = {"n": 0}
-            recording = {"active": False, "t0": 0.0}
-
-            cdp = context.new_cdp_session(page)
-
-            def on_frame(params):
-                sid_ack = params.get("sessionId")
-                try:
-                    if recording["active"]:
-                        now = time.monotonic() - recording["t0"]
-                        data = base64.b64decode(params["data"])
-                        idx = frame_counter["n"]
-                        frame_counter["n"] += 1
-                        fp = tmp_dir / f"f_{idx:05d}.jpg"
-                        fp.write_bytes(data)
-                        frames.append((now, fp))
-                finally:
-                    if sid_ack is not None:
-                        try:
-                            cdp.send("Page.screencastFrameAck", {"sessionId": sid_ack})
-                        except Exception:
-                            pass
-
-            cdp.on("Page.screencastFrame", on_frame)
-            recording["t0"] = time.monotonic()
-            recording["active"] = True
-            cdp.send(
-                "Page.startScreencast",
-                {
-                    "format": "jpeg",
-                    "quality": quality,
-                    "maxWidth": width * dsf,
-                    "maxHeight": height * dsf,
-                    "everyNthFrame": 1,
-                },
-            )
-
-            # Capture guaranteed opening frame at t=0
-            init_fp = tmp_dir / "f_init.jpg"
+        def on_response(resp):
             try:
-                page.screenshot(path=str(init_fp), type="jpeg", quality=quality)
-                frames.append((0.0, init_fp))
+                status = resp.status
+                if status >= 400 and status not in ignore_http:
+                    http_errors.append(f"{status} {resp.url[:160]}")
             except Exception:
                 pass
 
-            try:
-                for act in scene.get("actions") or []:
-                    _run_action(page, act, base_url, accent, recording["t0"], target_dur)
+        page.on("console", on_console)
+        page.on("pageerror", on_pageerror)
+        page.on("response", on_response)
 
-                # Hold cleanly until measured audio duration completes
-                remaining = target_dur - (time.monotonic() - recording["t0"])
-                if remaining > 0.02:
-                    page.wait_for_timeout(int(remaining * 1000))
-                elif remaining < -0.5:
-                    print(
-                        f"  [warn] {sid}: actions ran {-remaining:.2f}s longer than narration "
-                        f"({target_dur:.2f}s) — video will extend to match or trim!"
-                    )
+        url = resolve_url(base_url, scene["url"]) if scene.get("url") else page.url
+        if not attached and scene.get("url"):
+            print(f"[record] {sid}: navigating -> {url} (target {target_dur:.2f}s)")
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        elif attached:
+            print(f"[record] {sid}: attached CDP window -> {page.title()!r} (target {target_dur:.2f}s)")
+            if scene.get("url"):
+                page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        _wait_ready(
+            page,
+            scene.get("wait_for"),
+            int(scene.get("wait_ms", 500)),
+            wait_not_text=scene.get("wait_not_text"),
+        )
+        _inject_cursor(page, scene_accent)
+
+        # Apply optional sanitization masks before frame 1
+        if scene.get("mask_selectors"):
+            page.evaluate("sels => window.__pdv && window.__pdv.maskSelectors(sels)", scene["mask_selectors"])
+
+        # Run setup_actions BEFORE t=0 so frame 1 opens cleanly on the exact target
+        # tab, modal, or filter described at the start of the scene's narration.
+        for setup_act in scene.get("setup_actions") or []:
+            _run_action(page, setup_act, base_url, scene_accent, time.monotonic(), target_dur)
+        if scene.get("setup_actions"):
+            _inject_cursor(page, scene_accent)
+            if scene.get("mask_selectors"):
+                page.evaluate("sels => window.__pdv && window.__pdv.maskSelectors(sels)", scene["mask_selectors"])
+            if scene.get("setup_wait_ms", 300):
+                page.wait_for_timeout(int(scene.get("setup_wait_ms", 300)))
+
+        # Apply optional persistent chapter / overlay badge
+        if scene.get("chapter_badge"):
+            cb = scene["chapter_badge"]
+            if isinstance(cb, str):
+                page.evaluate("txt => window.__pdv && window.__pdv.setBadge(txt, 'tl', 'dark', 'chapter')", cb)
+            elif isinstance(cb, dict):
+                page.evaluate(
+                    "([txt, pos, tone]) => window.__pdv && window.__pdv.setBadge(txt, pos, tone, 'chapter')",
+                    [cb.get("text", ""), cb.get("position", "tl"), cb.get("tone", "dark")],
+                )
+
+        # Warm initial cursor spot near upper-left margin (or custom start_cursor)
+        if scene.get("show_cursor_on_start", True):
+            sx, sy = scene.get("start_cursor", [120, 120])
+            page.evaluate("([x,y]) => window.__pdv && window.__pdv.place(x, y)", [sx, sy])
+
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"pdv_{sid}_"))
+        frames: list[tuple[float, Path]] = []
+        frame_counter = {"n": 0}
+        recording = {"active": False, "t0": 0.0}
+
+        cdp = ctx.new_cdp_session(page)
+
+        def on_frame(params):
+            sid_ack = params.get("sessionId")
+            try:
+                if recording["active"]:
+                    now = time.monotonic() - recording["t0"]
+                    data = base64.b64decode(params["data"])
+                    idx = frame_counter["n"]
+                    frame_counter["n"] += 1
+                    fp = tmp_dir / f"f_{idx:05d}.jpg"
+                    fp.write_bytes(data)
+                    frames.append((now, fp))
             finally:
-                recording["active"] = False
-                # Capture clean final frame at actual end time
-                end_t = time.monotonic() - recording["t0"]
-                end_fp = tmp_dir / "f_end.jpg"
-                try:
-                    page.screenshot(path=str(end_fp), type="jpeg", quality=quality)
-                    frames.append((end_t, end_fp))
-                except Exception:
-                    pass
-                try:
-                    cdp.send("Page.stopScreencast")
-                    cdp.detach()
-                except Exception:
-                    pass
+                if sid_ack is not None:
+                    try:
+                        cdp.send("Page.screencastFrameAck", {"sessionId": sid_ack})
+                    except Exception:
+                        pass
+
+        cdp.on("Page.screencastFrame", on_frame)
+        recording["t0"] = time.monotonic()
+        recording["active"] = True
+        cdp.send(
+            "Page.startScreencast",
+            {
+                "format": "jpeg",
+                "quality": quality,
+                "maxWidth": width * dsf,
+                "maxHeight": height * dsf,
+                "everyNthFrame": 1,
+            },
+        )
+
+        # Capture guaranteed opening frame at t=0
+        init_fp = tmp_dir / "f_init.jpg"
+        try:
+            page.screenshot(path=str(init_fp), type="jpeg", quality=quality)
+            frames.append((0.0, init_fp))
+        except Exception:
+            pass
+
+        end_t = 0.0
+        seg_timings = entry.get("segment_timings") or []
+        try:
+            for act in scene.get("actions") or []:
+                _run_action(page, act, base_url, scene_accent, recording["t0"], target_dur, seg_timings)
+
+            remaining = target_dur - (time.monotonic() - recording["t0"])
+            if remaining > 0.02:
+                page.wait_for_timeout(int(remaining * 1000))
+            elif remaining < -0.5:
+                print(
+                    f"  [warn] {sid}: actions ran {-remaining:.2f}s longer than narration "
+                    f"({target_dur:.2f}s) — video will extend to match or trim!"
+                )
+        finally:
+            recording["active"] = False
+            end_t = time.monotonic() - recording["t0"]
+            end_fp = tmp_dir / "f_end.jpg"
+            try:
+                page.screenshot(path=str(end_fp), type="jpeg", quality=quality)
+                frames.append((end_t, end_fp))
+            except Exception:
+                pass
+            try:
+                cdp.send("Page.stopScreencast")
+                cdp.detach()
+            except Exception:
+                pass
+            try:
                 page.remove_listener("console", on_console)
                 page.remove_listener("pageerror", on_pageerror)
                 page.remove_listener("response", on_response)
+            except Exception:
+                pass
+            if attached:
+                # Never close an externally attached Electron / IDE window; just clean overlays
+                try:
+                    page.evaluate("() => { if (window.__pdv) { window.__pdv.clearHighlights(); window.__pdv.clearSpotlight(); window.__pdv.clearBadges(); window.__pdv.clearMasks(); window.__pdv.hideCursor(); window.__pdv.resetZoom(0); } }")
+                except Exception:
+                    pass
+            else:
                 try:
                     page.close()
                 except Exception:
                     pass
 
-            out_mp4 = build_dir / "recordings" / f"{sid}.mp4"
-            # Prefer exact target_dur when actions finished within tolerance so audio never truncates
-            encode_dur = target_dur if (end_t <= target_dur + 0.35) else end_t
-            _encode_frames(frames, encode_dur, out_mp4, width, height, fps, crf, preset)
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+        out_mp4 = build_dir / "recordings" / f"{sid}.mp4"
+        encode_dur = target_dur if (end_t <= target_dur + 0.35) else end_t
+        _encode_frames(frames, encode_dur, out_mp4, width, height, fps, crf, preset)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
-            vdur = media_duration(out_mp4)
-            entry.update(
-                {
-                    "id": sid,
-                    "type": "web",
-                    "url": url,
-                    "video_path": str(out_mp4),
-                    "video_duration_s": round(vdur, 4),
-                    "frames_captured": len(frames),
-                    "console_errors": console_errors,
-                    "page_errors": page_errors,
-                    "http_errors": http_errors,
-                }
+        vdur = media_duration(out_mp4)
+        entry.update(
+            {
+                "id": sid,
+                "type": scene.get("type", "web"),
+                "url": url,
+                "video_path": str(out_mp4),
+                "video_duration_s": round(vdur, 4),
+                "frames_captured": len(frames),
+                "console_errors": console_errors,
+                "page_errors": page_errors,
+                "http_errors": http_errors,
+            }
+        )
+        manifest["scenes"][sid] = entry
+        save_manifest(build_dir, manifest)
+        err_note = ""
+        if console_errors or page_errors or http_errors:
+            err_note = f" [ERRORS: console={len(console_errors)}, page={len(page_errors)}, http={len(http_errors)}]"
+        print(f"[record] {sid}: {vdur:.2f}s ({len(frames)} frames) -> {out_mp4.name}{err_note}")
+
+    with sync_playwright() as p:
+        if web_scenes:
+            browser = p.chromium.launch(
+                headless=not headed,
+                args=["--disable-dev-shm-usage", "--font-render-hinting=none"],
             )
-            manifest["scenes"][sid] = entry
-            err_note = ""
-            if console_errors or page_errors or http_errors:
-                err_note = f" [ERRORS: console={len(console_errors)}, page={len(page_errors)}, http={len(http_errors)}]"
-            print(f"[record] {sid}: {vdur:.2f}s ({len(frames)} frames) -> {out_mp4.name}{err_note}")
+            context = browser.new_context(
+                viewport={"width": width, "height": height},
+                device_scale_factor=dsf,
+                bypass_csp=bypass_csp,
+                reduced_motion="no-preference",
+            )
+            for scene in web_scenes:
+                page = context.new_page()
+                _record_one(page, context, scene, attached=False)
+            context.close()
+            browser.close()
 
-        context.close()
-        browser.close()
+        for scene in ext_scenes:
+            cdp_url = str(scene["cdp_url"])
+            ext_browser = p.chromium.connect_over_cdp(cdp_url)
+            url_hint = (scene.get("attach_url_contains") or "").lower()
+            title_hint = (scene.get("attach_title_contains") or "").lower()
+            target_page = None
+            target_ctx = None
+            for ctx in ext_browser.contexts:
+                for pg in ctx.pages:
+                    try:
+                        u = (pg.url or "").lower()
+                        t = (pg.title() or "").lower()
+                    except Exception:
+                        continue
+                    if (url_hint and url_hint in u) or (title_hint and title_hint in t):
+                        target_page = pg
+                        target_ctx = ctx
+                        break
+                if target_page:
+                    break
+            if not target_page and ext_browser.contexts and ext_browser.contexts[0].pages:
+                target_ctx = ext_browser.contexts[0]
+                target_page = target_ctx.pages[0]
+            if not target_page or not target_ctx:
+                raise RuntimeError(f"Could not find attachable page on CDP endpoint {cdp_url} for scene {scene['id']}")
+            _record_one(target_page, target_ctx, scene, attached=True)
 
     save_manifest(build_dir, manifest)
     return 0

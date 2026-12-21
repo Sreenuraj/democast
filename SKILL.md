@@ -1,44 +1,41 @@
 ---
 name: democast
-description: Produce narrated product demo videos programmatically from any running web app using Playwright CDP recording, offline local Python TTS (kokoro-onnx), HTML/SVG flowchart cards, ffmpeg assembly, and automated A/V verification. Use when the user wants to record, narrate, generate, or regenerate a product demo or walkthrough video.
+description: Produce narrated product demo videos programmatically from any running web app using Playwright CDP recording, offline local Python TTS (kokoro-onnx), animated HTML/SVG cards, ffmpeg assembly, native toggleable subtitles, and automated A/V verification. Use when the user wants to record, narrate, generate, or regenerate a product demo or walkthrough video.
 ---
 
 # democast — Product Demo Video
 
-Create repeatable, human-friendly narrated product demo videos from a real running web app. Scripts live in `scripts/` relative to this skill directory (`<SKILL_DIR>`). Nothing here is tied to any specific project.
+Create repeatable, human-first narrated demo videos from real running web apps (and optional Electron windows via CDP). Scripts live in `scripts/` relative to this skill directory (`<SKILL_DIR>`). Nothing here is tied to any specific project.
+
+## Hard Quality Rules (Always Enforce)
+
+- **Show, don't tell:** Never write defensive or meta narration (*"we're not here to sell X"*, *"let us show you how our team thinks"*, *"zero overlaps verified"*, *"subtitles toggleable"*). Open on the real problem and let the proof speak.
+- **Natural human dialog, zero AI slop:** Write short spoken sentences with natural contractions like engineers walking a peer through live work. Cut em-dash (`—`) run-ons, trailing `-ing` filler clauses, colon reveals, rhetorical setups, summary-recap endings, and salesy/pleading kickers. Never manually space standard acronyms (`"A I"`, `"A P I"`) — keep `AI`, `API`, `LLM`, `IDE`, `CI`, `HTTP` clean in `text` and use `/ipa/` overrides only for true exceptions.
+- **No private info on slides or footers:** Keep internal repo file paths, credentials, emails, personal names, and private URLs off screen (use `mask_selectors` to blur sensitive UI fields before frame 1).
+- **Human pacing & breathing room:** Open with a clear roadmap of what viewers will see (naturally weaving in familiar domain concepts). Close **each** section with a calm summary card and crisp tagline — and weave short, natural **2-person Q&A** inside each section instead of dumping all Q&A rapidly at the end. Clear every `[WARN] [tts] ... WPM` pacing warning before recording/stitching.
+- **Real action over static tours:** Whenever feasible, record a real test/workflow running live (via CDP / Electron / terminal) before summarizing what was validated.
+- **Narration-synced visuals:** Run `tts.py` first, then bind card reveals and UI actions to measured `segment_timings` (`at_seg`, `at_seg_offset`, `at_seg_frac`). Nothing should appear before the speaker mentions it.
+- **Zero cramped boxes or crossed lines:** Fix every `[WARN]` from `cards.py` (cramped node height, edge crossing node, edge crossing group label) and visually inspect card PNGs before recording/stitching.
+- **Native toggleable subtitles by default:** Embed `mov_text` soft subtitles (`embed_captions: true`, `burn_captions: false`) so QuickTime/VLC/browsers can toggle them ON/OFF. Pass `--burn-captions` only when explicitly requested.
 
 ## Workflow
 
-1. **Interview** — Ask the short set of questions in [references/interview.md](references/interview.md) (skip any already answered).
-2. **Check & offer to install dependencies** — Run `python3 <SKILL_DIR>/scripts/check_deps.py`. If anything is missing (e.g., `kokoro-onnx`, `playwright`, Chromium, or the ~337 MB offline voice model), list exactly what is missing and **ask the user for permission before running** `--install-tts`, `--install-playwright`, or `--download-models`. Stop early if `ffmpeg` is missing and give the OS install command (`brew install ffmpeg` / `apt install ffmpeg`).
-3. **Study the project** — Read the target project's README, docs, and UI source. Confirm the app is running (or start it via the project's own scripts). Use real UI states and real data; never fake screens or run paid API calls without asking first.
-4. **Write human-friendly plan & script** — Author `<out_dir>/demo.json` following [references/script-schema.md](references/script-schema.md) (template: [templates/demo.example.json](templates/demo.example.json)).
-   - **Write for human ears, not code parsers:** explain acronyms the first time (*"a large language model, or LLM"*), keep raw IDs/rule codes/table names/long role strings on screen only, and use short, natural, conversational sentences.
-   - Prefer SVG `diagram` flowcharts over dense bullet slides, and match `video.palette` to the app's real colors.
-   - Present scenes, actions, and narration to the user and **wait for explicit approval before recording**.
-5. **Generate narration** — Synthesize WAVs per scene and record measured durations in `build/manifest.json`:
+1. **`grill-me` alignment interview** — Study the target repositories directly first (never trust stale summary docs alone). Then run adaptive `❓ Q / ➡️ Recommended` rounds from [references/interview.md](references/interview.md) until thesis, structure, live runs, privacy masks, voice selection (offering an interactive `--audition-html` voice sample pack), and batch plan are settled.
+2. **Check & offer to install dependencies** — Run `python3 <SKILL_DIR>/scripts/check_deps.py`. Ask permission before installing missing packages or downloading the ~337 MB voice model.
+3. **Voice audition & human `demo.json` script** — If the user wants to compare voices by ear, generate a quick audition pack (`tts.py --sample "<domain line>" --voices ... --audition-html`) covering single voices and Kokoro blends (`a:0.65+b:0.35`). Draft `demo.json` following [references/script-schema.md](references/script-schema.md) with zero AI slop and clean acronyms. Prefer animated SVG `diagram` flowcharts (with routed `points` waypoints), `metrics` count-ups, `comparison` tables, `gallery` screenshot montages, and `chapter` openers matching `video.palette`. Wait for approval before recording.
+4. **Generate narration & check pacing** — Synthesize single- or dual-host WAVs and measured `segment_timings` (fixing any `[WARN] [tts] ... WPM` pacing spikes before recording):
    ```bash
-   python3 <SKILL_DIR>/scripts/tts.py <out_dir>/demo.json
+   python3 <SKILL_DIR>/scripts/tts.py <out_dir>/demo.json [--scene <ids>]
    ```
-   Use `--list-voices` or `--sample "Test line" --voices af_heart,am_michael` to audition voices.
-6. **Render cards & SVG flowcharts:**
-   ```bash
-   python3 <SKILL_DIR>/scripts/cards.py <out_dir>/demo.json
-   ```
-7. **Record UI (isolated page per scene)** — Capture crisp H.264 video via Playwright CDP `Page.startScreencast` with animated cursor, ripples, highlights, auto inner-container scrolling, and `setup_actions` run *before* `t=0` so frame 1 matches narration immediately:
-   ```bash
-   python3 <SKILL_DIR>/scripts/record.py <out_dir>/demo.json [--headed] [--scene <id>]
-   ```
-8. **Assemble & caption** — Mux A/V, normalize loudness (`-16 LUFS`), stitch with smooth transitions (`dissolve` inside one view/modal, `smoothleft` across pages), write sidecar `.srt`/`.vtt` (optional `--burn-captions`, `--music <file>`):
+5. **Build & visually verify in batches** — Never render a long video blind! Build cards batch → Section 1 → Section 2 → Section 3 using `--scene <ids>`:
+   - `cards.py` auto-expands cramped node heights, keeps packet dots behind label pills, audits edge/label overlaps, and saves `manifest.json` per scene.
+   - `record.py` saves `manifest.json` per scene for instant resume, supports `spotlight`, `mask_selectors`, `chapter_badge`, and Electron `cdp_url` attach.
+6. **Assemble** — Mux A/V, normalize loudness (`-16 LUFS`), compose `split` or speed-ramped `external` clips, stitch transitions, embed MP4 chapters + toggleable `mov_text` subtitles + `.srt`/`.vtt`:
    ```bash
    python3 <SKILL_DIR>/scripts/assemble.py <out_dir>/demo.json
    ```
-9. **Verify & visually review** — Run `ffprobe`, A/V sync, silence, loudness, motion, blank/error frame checks, and build `build/contact_sheet.png`:
-   ```bash
-   python3 <SKILL_DIR>/scripts/verify.py <out_dir>/demo.json
-   ```
-   Inspect `build/contact_sheet.png` (confirm no leaked modals or static frames). Edit `demo.json` and rebuild only the affected scene (`--scene <id>`) when tweaking.
-10. **Hand over** — Report output paths (MP4, `demo.json`, `.srt`, `.vtt`, contact sheet), verification results, anything not verified, and open questions.
+7. **Verify & visually review** — Run `verify.py`, confirm all checks PASS, and inspect `build/contact_sheet.png` (no crossed lines, cramped cards, empty screens, pill overlaps, or A/V drift). Rebuild only affected scenes (`--scene <id>`) when tweaking.
+8. **Hand over** — Report output paths (MP4, `demo.json`, `.srt`, `.vtt`, contact sheet), verification results, anything unverified, and open items.
 
 ## One-command rebuild
 
@@ -48,7 +45,5 @@ python3 <SKILL_DIR>/scripts/build.py <out_dir>/demo.json [--scene <id>] [--skip-
 
 ## Portability & References
 
-- **Output location:** Configurable via `output_dir` in `demo.json`.
-- **Model cache:** `DEMO_VIDEO_CACHE_DIR` env var (default `~/.cache/demo-video/kokoro`).
-- **Platforms:** macOS and Linux (Windows not targeted). macOS `say` fallback is macOS-only.
+- **Model cache:** `DEMO_VIDEO_CACHE_DIR` (default `~/.cache/demo-video/kokoro`). **Platforms:** macOS & Linux.
 - **References:** [interview.md](references/interview.md) · [script-schema.md](references/script-schema.md) · [lessons-learned.md](references/lessons-learned.md) · [troubleshooting.md](references/troubleshooting.md) · [NOTICE.md](NOTICE.md).

@@ -43,11 +43,14 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
     "lead_in_s": 0.35,
     "tail_pad_s": 0.55,
     "sentence_pause": 0.28,
-    "clause_pause": 0.12
+    "clause_pause": 0.12,
+    "max_chunk_phonemes": 220,
+    "wpm_min": 125,
+    "wpm_max": 175
   },
   "pronunciations": {
-    "API": "A P I",
-    "CLI": "C L I"
+    "provenance": "/pɹˈɑːvənəns/",
+    "evals": "/ˈiːvˌælz/"
   },
   "scenes": [
     {
@@ -85,16 +88,43 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 ```
 
 ## Supported Scene Types
-- **`card`** — HTML/CSS slide rendered via Playwright (`title-card.html`) to crisp PNG → MP4. Supports `kicker`, `title`, `subtitle`, `bullets`, `columns`, `steps`, **`diagram`** (vector SVG flowchart: `{ width, height, groups, nodes, edges }`), `footer`, `footer_right`, and `duration_s` (auto-matched to narration if narration is set).
-- **`web`** — Live URL recorded on a **fresh isolated browser page** via Playwright CDP `Page.startScreencast`. Supports **`setup_actions`** (executed *before* `t=0` so frame 1 starts on the exact tab/run/modal being narrated) and **`actions`** (timed gestures recorded on camera).
-- **`external`** — Pre-recorded MP4 clip (e.g., an accelerated live execution) referenced in `manifest.json`.
+- **`card`** — HTML/CSS/SVG slide rendered via Playwright (`title-card.html`). Set `"animate": true` (auto-enabled when using `metrics` or `diagram.animate_packets` / `at_s`) for deterministic 30fps motion video via `window.__pdvCardSeek(t)`. Supports:
+  - `layout`: default, or `"chapter"` (with `chapter_num`)
+  - `kicker`, `title`, `subtitle`, `bullets` (strings or `{ text, at_s }`), `columns`, `steps`
+  - `metrics`: Hero Stat Callouts (`value` or `count_from`→`count_to`, `prefix`, `suffix`, `decimals`, `label`, `note`, `delta`, `variant`, `at_s`)
+  - `comparison`: styled table (`headers`, `rows`, `highlight_col`)
+  - `quote`: editorial pull-quote (`{ text, author, sub }`)
+  - `diagram`: vector SVG flowchart (`{ width, height, animate_packets, groups, nodes, edges }`). Nodes support `at_s`/`at_seg`, `pulse`, and `variant` (`default`, `accent`, `accent2`, `soft`, `success`, `warn`, `danger`, `dark`). Edges support `at_s`/`at_seg`, `tone`, `label`, `label_pos: [x,y]`, `points: [[x,y],...]` (rounded-corner routed waypoints so edges never cross cards), `dashed`, and `packet: true`.
+  - `progress`: top-right chapter stepper (`{ current, labels }`), `footer`, `footer_right`
+- **`web`** — Live URL recorded on a **fresh isolated browser page** via Playwright CDP `Page.startScreencast`. Supports `setup_actions`, `mask_selectors` (pre-record blur), `chapter_badge` (persistent corner pill), and timed `actions`.
+- **`electron`** (or `web` with `cdp_url`) — Attaches to a running Chromium/Electron window via `connect_over_cdp(cdp_url)` using optional `attach_url_contains` / `attach_title_contains` hints without closing the host window.
+- **`split`** — Side-by-side compositor combining `left_video`/`left_scene` and `right_video`/`right_scene` with optional `left_label` / `right_label`.
+- **`external`** — Pre-recorded MP4 clip (`video_path`) with optional honest `speed` ramp (e.g. `4.0`) and `speed_badge` (defaults to `"4× accelerated"`).
+
+## Multi-Voice, Voice Blending, IPA & Engines
+Define an optional top-level `"voices"` map (`{ "host": { "voice": "af_heart", "speed": 1.0 }, "engineer": { "voice": "am_michael:0.65+am_fenrir:0.35", "speed": 0.97 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
+```json
+"segments": [
+  { "speaker": "Host", "text": "Why did this cost spike?", "pause_s": 0.25 },
+  { "speaker": "Engineer", "text": "Nine tool names changed prefix." }
+]
+```
+- **Kokoro voice blending:** Pass `"voice": "am_michael:0.65+am_fenrir:0.35"` or `"voice_blend": {"am_michael": 0.65, "am_fenrir": 0.35}` to combine two Kokoro style vectors.
+- **IPA phoneme overrides (clean captions):** Keep normal uppercase acronyms (`AI`, `API`, `LLM`, `IDE`, `CI`, `HTTP`) directly in `text` (never manually space `"A I"`). For homographs or domain terms, wrap IPA in slashes in `"pronunciations"` (`"provenance": "/pɹˈɑːvənəns/"`) or inline as `[record](/ɹᵻkˈɔːɹd/)` — `tts.py` automatically strips inline IPA markup from `.srt`/`.vtt` captions.
+- **Steady pacing guardrails:** `tts.max_chunk_phonemes` (default `220`) sub-chunks long segments at sentence boundaries to prevent Kokoro speed-up drift; `tts.wpm_min` / `tts.wpm_max` (default `125`–`175`) emit `[WARN]` for rushed or dragging lines.
+- **Optional engines:** `kokoro` (default, 100% offline), `piper` (offline), `say` (macOS), `edge` (`edge-tts`, requires network), or `openai` (`gpt-4o-mini-tts`, requires `OPENAI_API_KEY`).
+- **Voice audition pack:** Run `tts.py --sample "<line>" --voices "af_heart,am_michael,am_michael:0.65+am_fenrir:0.35" --sample-dir ./audition --audition-html` to generate WAVs + an interactive browser player.
+- Set `video.show_speakers: true` to prefix captions with speaker names.
 
 ## Per-Scene Controls
+- `chapter`: Adds a clickable MP4 chapter marker (`FFMETADATA1`) starting at this scene.
 - `transition` / `transition_duration`: Override global transition for the cut *into* this scene (e.g. `"dissolve"` inside one modal, `"smoothleft"` across pages, `"fade"`, `"wipeleft"`, `"cut"`).
 - `setup_actions`: Same action grammar as `actions`, executed before recording starts.
+- `mask_selectors`: CSS selectors blurred before frame 1 for privacy/sanitization.
+- `chapter_badge`: String or `{ text, position, tone }` pill shown during the scene.
 - `start_cursor`: `[x, y]` initial cursor position.
 
-## Supported Actions (inside `web` scenes)
+## Supported Actions (inside `web` / `electron` scenes)
 | Action | Fields | Behavior |
 |---|---|---|
 | `goto` | `url`, `wait_for?`, `wait_ms?` | Navigate inside the same scene (keeps recording running). |
@@ -105,6 +135,10 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 | `click` | `selector` or `x`,`y`, `duration_ms?`, `pause_ms?`, `force?`, `scroll_into_view?` | Smooth move → press dip → ripple → real Playwright click. |
 | `highlight` | `selector`, `ms?`, `clear?`, `label?` | Draw animated focus ring (+ optional pill label) around element. |
 | `clear_highlights` | — | Remove all active highlight rings. |
+| `spotlight` | `selector`, `ms?`, `dim?`, `clear?`, `label?` | Dim rest of viewport with crisp rounded cutout + optional callout pill. |
+| `clear_spotlight` | — | Remove spotlight overlay. |
+| `mask` / `clear_masks` | `selectors` (array) or `selector` | Blur/unblur sensitive DOM elements (emails, tokens, prompts). |
+| `badge` / `clear_badge` | `text`, `position?` (`tl`/`tr`/`bl`/`br`), `tone?` (`dark`/`accent`/`warn`), `ms?` | Show/clear floating overlay pill badge. |
 | `scroll` | `y` (delta or absolute via `absolute: true`), `selector?`, `duration_ms?` | Smooth eased scroll of window or scrollable container. |
 | `scroll_to` | `selector`, `block?`, `duration_ms?` | Smoothly scroll element into view. |
 | `type` | `selector`, `text`, `delay_ms?`, `clear?` | Click field smoothly, then type character-by-character. |
@@ -114,7 +148,13 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 | `eval` | `js` | Run a small read-only/UI JS snippet when needed (e.g., open a section). |
 | `hide_cursor` / `show_cursor` | — | Fade cursor out/in cleanly. |
 
-Optional per-action pacing: set `"at_s": 2.5` to wait until scene elapsed time reaches `2.5 s` before starting that action, keeping motions locked to spoken phrases!
+Optional narration-synced pacing (works on BOTH card elements and web actions!):
+- `"at_s": 2.5` — explicit seconds from scene start
+- `"at_seg": 1` — exact start of TTS segment index `1` (from `manifest.json` measured `segment_timings`)
+- `"at_seg_offset": 0.6` — seconds after that segment starts
+- `"at_seg_frac": 0.45` — percentage through that segment (e.g., `0.45` = 45% through that speaker's line)
+
+Subtitles default to **native toggleable `mov_text` soft subtitles** inside the MP4 (`video.embed_captions: true`, `video.burn_captions: false`), plus sidecar `.srt`/`.vtt`. Set `burn_captions: true` (or pass `--burn-captions`) only when hard-burned pixels are explicitly requested.
 
 ## Scene-Level Controls
 - `min_duration_s`: Minimum scene clip duration even if narration is shorter.
