@@ -49,8 +49,8 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
     "wpm_max": 175
   },
   "pronunciations": {
-    "provenance": "/pɹˈɑːvənəns/",
-    "evals": "/ˈiːvˌælz/"
+    "nginx": "/ˌɛndʒɪnˈɛks/",
+    "SQLite": "/ˌɛskjuːɛlˈaɪt/"
   },
   "scenes": [
     {
@@ -105,12 +105,12 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 Define an optional top-level `"voices"` map (`{ "host": { "voice": "af_heart", "speed": 1.0 }, "engineer": { "voice": "am_michael:0.65+am_fenrir:0.35", "speed": 0.97 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
 ```json
 "segments": [
-  { "speaker": "Host", "text": "Why did this cost spike?", "pause_s": 0.25 },
-  { "speaker": "Engineer", "text": "Nine tool names changed prefix." }
+  { "speaker": "Host", "text": "How fast does this update?", "pause_s": 0.72 },
+  { "speaker": "Engineer", "text": "Changes show up as soon as you save." }
 ]
 ```
 - **Kokoro voice blending:** Pass `"voice": "am_michael:0.65+am_fenrir:0.35"` or `"voice_blend": {"am_michael": 0.65, "am_fenrir": 0.35}` to combine two Kokoro style vectors.
-- **IPA phoneme overrides (clean captions):** Keep normal uppercase acronyms (`AI`, `API`, `LLM`, `IDE`, `CI`, `HTTP`) directly in `text` (never manually space `"A I"`). For homographs or domain terms, wrap IPA in slashes in `"pronunciations"` (`"provenance": "/pɹˈɑːvənəns/"`) or inline as `[record](/ɹᵻkˈɔːɹd/)` — `tts.py` automatically strips inline IPA markup from `.srt`/`.vtt` captions.
+- **IPA phoneme overrides (clean captions):** Keep normal uppercase acronyms (`AI`, `API`, `LLM`, `IDE`, `CI`, `HTTP`) directly in `text` (never manually space `"A I"`). For homographs or domain terms, wrap IPA in slashes in `"pronunciations"` (`"nginx": "/ˌɛndʒɪnˈɛks/"`) or inline as `[record](/ɹᵻkˈɔːɹd/)` — `tts.py` automatically strips inline IPA markup from `.srt`/`.vtt` captions.
 - **Steady pacing guardrails:** `tts.max_chunk_phonemes` (default `220`) sub-chunks long segments at sentence boundaries to prevent Kokoro speed-up drift; `tts.wpm_min` / `tts.wpm_max` (default `125`–`175`) emit `[WARN]` for rushed or dragging lines.
 - **Optional engines:** `kokoro` (default, 100% offline), `piper` (offline), `say` (macOS), `edge` (`edge-tts`, requires network), or `openai` (`gpt-4o-mini-tts`, requires `OPENAI_API_KEY`).
 - **Voice audition pack:** Run `tts.py --sample "<line>" --voices "af_heart,am_michael,am_michael:0.65+am_fenrir:0.35" --sample-dir ./audition --audition-html` to generate WAVs + an interactive browser player.

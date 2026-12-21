@@ -19,7 +19,7 @@ Ask only unsettled branches (skip anything already clearly answered). Group 4–
 | **E. Audience, Tone & Voice** | Who is the viewer (business, technical, mixed)? Single crisp voice or dual-host dialogue? **Would you like me to generate a short interactive voice audition pack (`audition.html` + WAVs) so you can listen and pick your preferred voice(s) or blends before we record?** Any length target? | Sets spoken cadence, acronym handling, and lets the user choose a voice by ear instead of guessing from names. |
 | **F. Data, Privacy & Paid Calls** | Which real data/states are safe to show? What must be masked/blurred? Are any **paid live LLM/API calls** approved, or strictly mocked/stored runs? | Zero leaked names/secrets and zero surprise bills. |
 | **G. Captions, Visuals & Output** | Resolution/theme/brand palette? **Native toggleable soft subtitles (`mov_text` inside MP4 — default, toggleable in QuickTime/VLC)** vs. burned-in pixels? Chapter markers? | Avoids un-removable captions or mismatched aesthetics. |
-| **H. Batch-by-Batch Review Plan** | Confirm building & visually reviewing **in batches** (Batch 1: animated cards → Batch 2: Path 1 → Batch 3: Path 2 → Batch 4: Path 3 → final stitch) rather than blindly rendering everything at once. | Catches overlapping SVG lines, empty screens, and A/V timing drift early! |
+| **H. Batch-by-Batch Review Plan** | Confirm building & visually reviewing **in batches** (Batch 1: animated cards → Batch 2: Section 1 → Batch 3: Section 2 → ... → final stitch) rather than blindly rendering everything at once. | Catches overlapping SVG lines, empty screens, and A/V timing drift early! |
 
 ## Step 2 — Hard Stop Gate
 Do **not** write the full production video until the user confirms:

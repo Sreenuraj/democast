@@ -23,7 +23,7 @@ def main() -> int:
     ap.add_argument("--skip-cards", action="store_true")
     ap.add_argument("--skip-record", action="store_true")
     ap.add_argument("--skip-verify", action="store_true")
-    ap.add_argument("--engine", choices=["kokoro", "piper", "say"], help="Override tts.engine")
+    ap.add_argument("--engine", choices=["kokoro", "piper", "say", "edge", "openai"], help="Override tts.engine")
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--burn-captions", action="store_true")
     ap.add_argument("--music", help="Optional background music file")

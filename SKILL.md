@@ -27,7 +27,7 @@ Create repeatable, human-first narrated demo videos from real running web apps (
    ```bash
    python3 <SKILL_DIR>/scripts/tts.py <out_dir>/demo.json [--scene <ids>]
    ```
-5. **Build & visually verify in batches** — Never render a long video blind! Build cards batch → Section 1 → Section 2 → Section 3 using `--scene <ids>`:
+5. **Build & visually verify in batches** — Never render a long video blind! Build cards batch → Section 1 → Section 2 → ... using `--scene <ids>`:
    - `cards.py` auto-expands cramped node heights, keeps packet dots behind label pills, audits edge/label overlaps, and saves `manifest.json` per scene.
    - `record.py` saves `manifest.json` per scene for instant resume, supports `spotlight`, `mask_selectors`, `chapter_badge`, and Electron `cdp_url` attach.
 6. **Assemble** — Mux A/V, normalize loudness (`-16 LUFS`), compose `split` or speed-ramped `external` clips, stitch transitions, embed MP4 chapters + toggleable `mov_text` subtitles + `.srt`/`.vtt`:
