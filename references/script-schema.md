@@ -102,7 +102,7 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 - **`external`** — Pre-recorded MP4 clip (`video_path`) with optional honest `speed` ramp (e.g. `4.0`) and `speed_badge` (defaults to `"4× accelerated"`).
 
 ## Multi-Voice, Voice Blending, IPA & Engines
-Define an optional top-level `"voices"` map (`{ "host": { "voice": "af_heart", "speed": 1.0 }, "engineer": { "voice": "am_michael:0.65+am_fenrir:0.35", "speed": 0.97 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
+Define an optional top-level `"voices"` map (default dual-host pairing: `{ "Host": { "voice": "af_heart", "speed": 1.0 }, "Specialist": { "voice": "am_fenrir", "speed": 1.0 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
 ```json
 "segments": [
   { "speaker": "Host", "text": "How fast does this update?", "pause_s": 0.72 },
@@ -113,7 +113,8 @@ Define an optional top-level `"voices"` map (`{ "host": { "voice": "af_heart", "
 - **IPA phoneme overrides (clean captions):** Keep normal uppercase acronyms (`AI`, `API`, `LLM`, `IDE`, `CI`, `HTTP`) directly in `text` (never manually space `"A I"`). For homographs or domain terms, wrap IPA in slashes in `"pronunciations"` (`"nginx": "/ˌɛndʒɪnˈɛks/"`) or inline as `[record](/ɹᵻkˈɔːɹd/)` — `tts.py` automatically strips inline IPA markup from `.srt`/`.vtt` captions.
 - **Steady pacing guardrails:** `tts.max_chunk_phonemes` (default `220`) sub-chunks long segments at sentence boundaries to prevent Kokoro speed-up drift; `tts.wpm_min` / `tts.wpm_max` (default `125`–`175`) emit `[WARN]` for rushed or dragging lines.
 - **Optional engines:** `kokoro` (default, 100% offline), `piper` (offline), `say` (macOS), `edge` (`edge-tts`, requires network), or `openai` (`gpt-4o-mini-tts`, requires `OPENAI_API_KEY`).
-- **Voice audition pack:** Run `tts.py --sample "<line>" --voices "af_heart,am_michael,am_michael:0.65+am_fenrir:0.35" --sample-dir ./audition --audition-html` to generate WAVs + an interactive browser player.
+- **Voice audition pack:** Run `tts.py --sample "<line>" --voices "af_heart,am_fenrir,am_michael:0.65+am_fenrir:0.35" --sample-dir ./audition --audition-html` for single voices, or `tts.py --pairs "Default=af_heart|am_fenrir" --dialogue-json turns.json --sample-dir ./audition --audition-html` for back-and-forth dual-host Q&A pairs.
+- **Speaker lookup & Q&A pacing:** `voices` keys match case-insensitively. Questions belong in their own segment ending in `?` (defaults: `0.50s` pre-question breath, `0.85s` thinking beat after `?`, `0.42s` between speakers, `0.30s` same speaker continuing; `lead_in_s` bumps to `0.75s` on scenes with `chapter`). Override per segment with `pause_before_s` / `pause_s`.
 - Set `video.show_speakers: true` to prefix captions with speaker names.
 
 ## Per-Scene Controls

@@ -196,6 +196,47 @@ def verify(demo_path: str | Path) -> int:
     silences = _detect_silence(video_path, "-42dB", 2.5)
     add("long_silence", len(silences) == 0, "none >2.5s" if not silences else str([(round(a, 1), round(b, 1)) for a, b in silences]), severity="WARN")
 
+    # Pacing & speaker-voice guards
+    collapsed_voices: list[str] = []
+    tight_qa_gaps: list[str] = []
+    chapter_cards = 0
+    chapter_count = 0
+    for scene in config.get("scenes") or []:
+        sid = scene["id"]
+        if scene.get("layout") == "chapter":
+            chapter_cards += 1
+        if scene.get("chapter"):
+            chapter_count += 1
+        st = (manifest["scenes"].get(sid) or {}).get("segment_timings") or []
+        speakers = {(s.get("speaker") or "").strip().lower() for s in st if s.get("speaker")}
+        voices = {s.get("voice") for s in st if s.get("voice")}
+        if len(speakers) >= 2 and len(voices) <= 1:
+            collapsed_voices.append(f"{sid} ({sorted(speakers)} -> {sorted(voices)})")
+        for idx in range(len(st) - 1):
+            txt = (st[idx].get("text") or "").rstrip()
+            if txt.endswith("?"):
+                gap = float(st[idx + 1].get("start_s", 0.0)) - float(st[idx].get("end_s", 0.0))
+                if gap < 0.65:
+                    tight_qa_gaps.append(f"{sid} seg {idx} ({gap:.2f}s)")
+    add(
+        "speaker_voice_diversity",
+        len(collapsed_voices) == 0,
+        "ok" if not collapsed_voices else "; ".join(collapsed_voices),
+        severity="WARN",
+    )
+    add(
+        "qa_thinking_beats",
+        len(tight_qa_gaps) == 0,
+        "ok" if not tight_qa_gaps else "; ".join(tight_qa_gaps),
+        severity="WARN",
+    )
+    add(
+        "chapter_cards",
+        chapter_count < 4 or chapter_cards >= 1,
+        f"{chapter_cards} chapter card(s) across {chapter_count} chapter(s)",
+        severity="WARN",
+    )
+
     loud = _measure_loudness(video_path)
     lufs = loud["integrated_lufs"]
     tp = loud["true_peak_dbfs"]

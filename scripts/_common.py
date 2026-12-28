@@ -42,10 +42,15 @@ DEFAULT_TTS = {
     "voice": "af_heart",
     "lang": "en-us",
     "speed": 1.0,
-    "lead_in_s": 0.35,
-    "tail_pad_s": 0.55,
-    "sentence_pause": 0.28,
-    "clause_pause": 0.12,
+    "lead_in_s": 0.45,
+    "tail_pad_s": 0.75,
+    "sentence_pause": 0.36,
+    "clause_pause": 0.16,
+}
+
+DEFAULT_VOICES = {
+    "Host": {"voice": "af_heart", "speed": 1.0},
+    "Specialist": {"voice": "am_fenrir", "speed": 1.0},
 }
 
 

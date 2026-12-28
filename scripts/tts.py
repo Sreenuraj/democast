@@ -270,8 +270,8 @@ def _synth_kokoro(kokoro, text: str, tts_cfg: dict[str, Any]) -> tuple[np.ndarra
     voice_arg, _ = _resolve_kokoro_voice(kokoro, tts_cfg)
     lang = str(tts_cfg.get("lang", "en-us"))
     speed = float(tts_cfg.get("speed", 1.0))
-    sent_pause = float(tts_cfg.get("sentence_pause", 0.28))
-    clause_pause = float(tts_cfg.get("clause_pause", 0.12))
+    sent_pause = float(tts_cfg.get("sentence_pause", 0.36))
+    clause_pause = float(tts_cfg.get("clause_pause", 0.16))
     max_ph = int(tts_cfg.get("max_chunk_phonemes", DEFAULT_MAX_CHUNK_PHONEMES))
 
     chunks = _chunk_text_for_kokoro(kokoro, text, lang, max_ph, sent_pause, clause_pause)
@@ -549,6 +549,100 @@ def render_samples(
     return 0
 
 
+def render_dialogue_pairs(
+    dialogue: list[dict[str, str]],
+    pairs: list[str],
+    out_dir: Path,
+    speed: float,
+    lang: str,
+    audition_html: bool = False,
+    max_chunk_phonemes: int = DEFAULT_MAX_CHUNK_PHONEMES,
+) -> int:
+    """Render dual-host back-and-forth Q&A WAVs for voice-pair auditioning.
+
+    Each pair entry uses 'Label=hostVoice|specialistVoice' (or 'hostVoice|specialistVoice').
+    Voices support Kokoro blends ('a:0.6+b:0.4') and speed suffixes ('voice@1.02').
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    k = _load_kokoro()
+    rows: list[dict[str, Any]] = []
+    total_words = sum(len(_strip_ipa_markup(seg.get("text", "")).split()) for seg in dialogue)
+
+    def _split_speed(spec: str) -> tuple[str, float]:
+        if "@" in spec:
+            v, sp = spec.rsplit("@", 1)
+            return v.strip(), float(sp.strip())
+        return spec.strip(), speed
+
+    for raw_pair in pairs:
+        if "=" in raw_pair:
+            label, pair_spec = raw_pair.split("=", 1)
+            label = label.strip()
+        else:
+            pair_spec = raw_pair
+            label = raw_pair.strip()
+        parts = [p.strip() for p in pair_spec.split("|")]
+        if len(parts) != 2:
+            rows.append({"label": label, "engine": "kokoro", "speed": speed, "file": "", "dur_s": 0.0, "wpm": 0.0, "error": f"Expected 'Host|Specialist', got {pair_spec!r}"})
+            continue
+        v_host, sp_host = _split_speed(parts[0])
+        v_spec, sp_spec = _split_speed(parts[1])
+        speaker_cfgs = {
+            "host": {"voice": v_host, "speed": sp_host, "lang": lang, "sentence_pause": 0.36, "clause_pause": 0.16, "max_chunk_phonemes": max_chunk_phonemes},
+            "specialist": {"voice": v_spec, "speed": sp_spec, "lang": lang, "sentence_pause": 0.36, "clause_pause": 0.16, "max_chunk_phonemes": max_chunk_phonemes},
+        }
+        fname = f"pair_{_safe_filename(label)}.wav"
+        out = out_dir / fname
+        tmp = out.with_suffix(".raw.wav")
+        try:
+            chunks: list[np.ndarray] = [np.zeros(int(round(0.40 * TARGET_SR)), dtype=np.float32)]
+            speech_s = 0.0
+            for idx, seg in enumerate(dialogue):
+                sp_key = str(seg.get("speaker", "Host")).strip().lower()
+                cfg = speaker_cfgs.get(sp_key, speaker_cfgs["host"])
+                txt = seg["text"].strip()
+                raw, sr = _synth_one("kokoro", k, txt, cfg, tmp)
+                raw = _resample_if_needed(_normalize_samples(raw), sr, TARGET_SR)
+                chunks.append(raw)
+                speech_s += raw.size / TARGET_SR
+                if idx < len(dialogue) - 1:
+                    nxt = dialogue[idx + 1]
+                    nxt_txt = nxt.get("text", "").strip()
+                    nxt_sp = str(nxt.get("speaker", "Host")).strip().lower()
+                    if txt.endswith("?"):
+                        gap = 0.85
+                    elif nxt_txt.endswith("?"):
+                        gap = 0.50
+                    elif nxt_sp != sp_key:
+                        gap = 0.42
+                    else:
+                        gap = 0.30
+                    chunks.append(np.zeros(int(round(float(seg.get("pause_s", gap)) * TARGET_SR)), dtype=np.float32))
+            chunks.append(np.zeros(int(round(0.65 * TARGET_SR)), dtype=np.float32))
+            combined = _normalize_samples(np.concatenate(chunks))
+            sf.write(str(out), combined, TARGET_SR, subtype="PCM_16")
+            dur = combined.size / TARGET_SR
+            wpm = (total_words / speech_s * 60.0) if speech_s > 0 else 0.0
+            print(f"Wrote {out} ({dur:.2f}s total, {speech_s:.2f}s speech, {wpm:.0f} WPM) [{v_host} | {v_spec}]")
+            rows.append({
+                "label": f"{label}  ({v_host} + {v_spec})",
+                "engine": "kokoro (offline dual-host)",
+                "speed": speed,
+                "file": fname,
+                "dur_s": dur,
+                "wpm": wpm,
+            })
+        except Exception as exc:
+            print(f"[WARN] Failed pair {label}: {exc}")
+            rows.append({"label": label, "engine": "kokoro", "speed": speed, "file": fname, "dur_s": 0.0, "wpm": 0.0, "error": str(exc)})
+
+    if audition_html:
+        sample_preview = " / ".join(f"{seg.get('speaker', 'Host')}: {seg.get('text', '')}" for seg in dialogue)
+        hp = _write_audition_html(out_dir, sample_preview, rows)
+        print(f"Wrote interactive dual-host audition player -> {hp}")
+    return 0
+
+
 def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_override: str | None = None) -> int:
     config, _out_dir, build_dir = load_demo(demo_path)
     manifest = load_manifest(build_dir)
@@ -557,7 +651,8 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
         base_tts_cfg["engine"] = engine_override
     default_engine = base_tts_cfg.get("engine", "kokoro").lower()
     pronunciations = config.get("pronunciations") or {}
-    voices_map = config.get("voices") or {}
+    raw_voices_map = config.get("voices") or {}
+    voices_map = {str(k).strip().lower(): v for k, v in raw_voices_map.items()}
     wpm_min = float(base_tts_cfg.get("wpm_min", DEFAULT_WPM_MIN))
     wpm_max = float(base_tts_cfg.get("wpm_max", DEFAULT_WPM_MAX))
     scenes = selected_scenes(config, scene_filter)
@@ -591,8 +686,11 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
         sid = scene["id"]
         out_wav = build_dir / "audio" / f"{sid}.wav"
         tmp_wav = out_wav.with_suffix(".raw.wav")
-        lead_in = float(scene.get("lead_in_s", base_tts_cfg.get("lead_in_s", 0.35)))
-        tail_pad = float(scene.get("pad_after_s", base_tts_cfg.get("tail_pad_s", 0.55)))
+        default_lead = float(base_tts_cfg.get("lead_in_s", 0.45))
+        if scene.get("chapter") and "lead_in_s" not in scene:
+            default_lead = max(default_lead, 0.75)
+        lead_in = float(scene.get("lead_in_s", default_lead))
+        tail_pad = float(scene.get("pad_after_s", base_tts_cfg.get("tail_pad_s", 0.75)))
         segments = scene.get("segments") or None
         narration = (scene.get("narration") or "").strip()
 
@@ -615,10 +713,18 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
                 seg_text = (seg.get("text") or "").strip()
                 if not seg_text:
                     continue
-                seg_speaker = seg.get("speaker") or ""
-                alias_cfg = voices_map.get(seg_speaker.lower(), {}) if seg_speaker else {}
-                if not alias_cfg and seg.get("role"):
-                    alias_cfg = voices_map.get(str(seg["role"]).lower(), {})
+                seg_speaker = (seg.get("speaker") or "").strip()
+                sp_key = seg_speaker.lower()
+                alias_cfg = voices_map.get(sp_key) if sp_key else None
+                if alias_cfg is None and seg.get("role"):
+                    alias_cfg = voices_map.get(str(seg["role"]).strip().lower())
+                if alias_cfg is None:
+                    if seg_speaker and voices_map and not any(k in seg for k in ("voice", "voice_blend", "edge_voice", "openai_voice")):
+                        print(
+                            f"  [WARN] [tts] {sid} seg {i}: speaker {seg_speaker!r} did not match "
+                            f"voices keys {sorted(raw_voices_map.keys())!r} — falling back to default voice!"
+                        )
+                    alias_cfg = {}
                 seg_cfg = {**scene_tts, **alias_cfg}
                 for k in override_keys:
                     if k in seg:
@@ -652,6 +758,12 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
                         f"  [WARN] [tts] {sid} seg {i} ({seg_speaker or seg_voice}): "
                         f"{wpm:.1f} WPM ({words}w in {sdur:.2f}s — target {wpm_min:.0f}-{wpm_max:.0f} WPM)"
                     )
+                if re.search(r"\?\s+\S", caption_txt):
+                    print(
+                        f"  [WARN] [tts] {sid} seg {i} ({seg_speaker or seg_voice}): "
+                        "mid-segment '?' followed by more text — split the question into its own segment ending in '?' "
+                        "so TTS preserves rising question pitch and inserts a thinking beat."
+                    )
 
                 segment_timings.append(
                     {
@@ -667,14 +779,44 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
                 joined_spoken.append(spoken)
                 cursor_s += sdur
 
+                is_question = caption_txt.rstrip().endswith("?")
+                next_seg = segments[i + 1] if i < len(segments) - 1 else None
+                next_text = (next_seg.get("text") or "").strip() if next_seg else ""
+                next_speaker = (next_seg.get("speaker") or "").strip().lower() if next_seg else ""
+                next_is_question = next_text.endswith("?")
+                if is_question and next_seg is not None and next_speaker and sp_key and next_speaker == sp_key:
+                    print(
+                        f"  [WARN] [tts] {sid} seg {i}: same speaker ({seg_speaker!r}) asks '?' and immediately answers — "
+                        "switch speakers for real back-and-forth Q&A."
+                    )
                 if i < len(segments) - 1:
-                    gap_default = 0.72 if caption_txt.rstrip().endswith("?") else 0.24
+                    if is_question:
+                        gap_default = 0.85
+                    elif next_is_question:
+                        gap_default = 0.50
+                    elif next_speaker and sp_key and next_speaker != sp_key:
+                        gap_default = 0.42
+                    else:
+                        gap_default = 0.30
                 else:
                     gap_default = 0.0
                 post_pause = float(seg.get("pause_s", gap_default))
+                if is_question and i < len(segments) - 1 and post_pause < 0.65:
+                    print(
+                        f"  [WARN] [tts] {sid} seg {i} ({seg_speaker or seg_voice}): "
+                        f"question pause_s={post_pause:.2f}s < 0.65s — use 0.75-0.95s for natural Q&A breathing room."
+                    )
                 if post_pause > 0:
                     chunks.append(np.zeros(int(round(post_pause * TARGET_SR)), dtype=np.float32))
                     cursor_s += post_pause
+
+            distinct_speakers = {(st.get("speaker") or "").strip().lower() for st in segment_timings if st.get("speaker")}
+            distinct_voices = {st.get("voice") for st in segment_timings if st.get("voice")}
+            if len(distinct_speakers) >= 2 and len(distinct_voices) <= 1:
+                print(
+                    f"  [WARN] [tts] {sid}: {len(distinct_speakers)} distinct speakers ({sorted(distinct_speakers)}) "
+                    f"all collapsed to 1 voice ({sorted(distinct_voices)})! Check 'voices' mapping."
+                )
 
             chunks.append(np.zeros(int(round(tail_pad * TARGET_SR)), dtype=np.float32))
             combined = np.concatenate(chunks)
@@ -764,12 +906,14 @@ def main() -> int:
     ap.add_argument("--engine", choices=["kokoro", "edge", "openai", "piper", "say"], help="Override tts.engine")
     ap.add_argument("--list-voices", action="store_true", help="List available Kokoro voices")
     ap.add_argument("--sample", help="Render sample WAV(s) for this sentence instead of demo.json")
+    ap.add_argument("--dialogue-json", help="Path to JSON list of {speaker,text} turns for dual-host --pairs audition")
+    ap.add_argument("--pairs", help="Comma-separated 'Label=hostVoice|specialistVoice' entries (supports blends and @speed)")
     ap.add_argument(
         "--voices",
         default="af_heart,am_michael,am_fenrir,am_michael:0.65+am_fenrir:0.35,bf_emma",
         help="Comma-separated voices (supports Kokoro blends 'a:0.65+b:0.35' or 'edge:voice')",
     )
-    ap.add_argument("--sample-dir", default=".", help="Output folder for --sample")
+    ap.add_argument("--sample-dir", default=".", help="Output folder for --sample or --pairs")
     ap.add_argument("--audition-html", action="store_true", help="Also generate interactive audition.html player")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--lang", default="en-us")
@@ -778,6 +922,27 @@ def main() -> int:
 
     if args.list_voices:
         return list_voices()
+    if args.pairs:
+        import json as _json
+
+        if args.dialogue_json:
+            dialogue = _json.loads(Path(args.dialogue_json).read_text(encoding="utf-8"))
+        else:
+            dialogue = [
+                {"speaker": "Host", "text": "When someone gets blocked in SAP, they usually dig through old emails and half-written tickets."},
+                {"speaker": "Host", "text": "How does this keep bad advice out?"},
+                {"speaker": "Specialist", "text": "Fair question. Nothing shows up in search until a second person reviews and approves it."},
+            ]
+        pair_list = [p.strip() for p in args.pairs.split(",") if p.strip()]
+        return render_dialogue_pairs(
+            dialogue,
+            pair_list,
+            Path(args.sample_dir),
+            args.speed,
+            args.lang,
+            audition_html=args.audition_html,
+            max_chunk_phonemes=args.max_chunk_phonemes,
+        )
     if args.sample:
         vs = [v.strip() for v in args.voices.split(",") if v.strip()]
         return render_samples(
