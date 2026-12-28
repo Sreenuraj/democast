@@ -102,7 +102,7 @@ Every demo lives in one JSON file so any scene can be edited and regenerated wit
 - **`external`** — Pre-recorded MP4 clip (`video_path`) with optional honest `speed` ramp (e.g. `4.0`) and `speed_badge` (defaults to `"4× accelerated"`).
 
 ## Multi-Voice, Voice Blending, IPA & Engines
-Define an optional top-level `"voices"` map (default dual-host pairing: `{ "Host": { "voice": "af_heart", "speed": 1.0 }, "Specialist": { "voice": "am_fenrir", "speed": 1.0 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
+Define an optional top-level `"voices"` map (default dual-host pairing: `{ "Host": { "voice": "af_heart", "speed": 0.93 }, "Specialist": { "voice": "am_fenrir", "speed": 1.03 } }`), override `"engine"` / `"voice"` / `"voice_blend"` / `"speed"` / `"lang"` on any scene or segment, or pass a `"segments"` array inside a scene:
 ```json
 "segments": [
   { "speaker": "Host", "text": "How fast does this update?", "pause_s": 0.72 },

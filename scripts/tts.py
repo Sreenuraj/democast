@@ -758,6 +758,11 @@ def generate_tts(demo_path: str | Path, scene_filter: str | None = None, engine_
                         f"  [WARN] [tts] {sid} seg {i} ({seg_speaker or seg_voice}): "
                         f"{wpm:.1f} WPM ({words}w in {sdur:.2f}s — target {wpm_min:.0f}-{wpm_max:.0f} WPM)"
                     )
+                if seg_engine == "kokoro" and float(seg_cfg.get("speed", 1.0)) < 0.98 and any(v in seg_voice for v in ("am_fenrir", "am_michael", "am_onyx", "bm_george")):
+                    print(
+                        f"  [WARN] [tts] {sid} seg {i} ({seg_voice}): "
+                        f"speed={float(seg_cfg.get('speed', 1.0)):.2f} < 0.98 can sound flat/tired — try 1.00-1.03 for lively contrast."
+                    )
                 if re.search(r"\?\s+\S", caption_txt):
                     print(
                         f"  [WARN] [tts] {sid} seg {i} ({seg_speaker or seg_voice}): "

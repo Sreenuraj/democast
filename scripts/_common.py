@@ -49,8 +49,8 @@ DEFAULT_TTS = {
 }
 
 DEFAULT_VOICES = {
-    "Host": {"voice": "af_heart", "speed": 1.0},
-    "Specialist": {"voice": "am_fenrir", "speed": 1.0},
+    "Host": {"voice": "af_heart", "speed": 0.93},
+    "Specialist": {"voice": "am_fenrir", "speed": 1.03},
 }
 
 
