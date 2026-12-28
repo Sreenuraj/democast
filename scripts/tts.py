@@ -934,7 +934,7 @@ def main() -> int:
             dialogue = _json.loads(Path(args.dialogue_json).read_text(encoding="utf-8"))
         else:
             dialogue = [
-                {"speaker": "Host", "text": "When someone gets blocked in SAP, they usually dig through old emails and half-written tickets."},
+                {"speaker": "Host", "text": "When someone gets blocked on an approval at work, they usually dig through old emails and half-written tickets."},
                 {"speaker": "Host", "text": "How does this keep bad advice out?"},
                 {"speaker": "Specialist", "text": "Fair question. Nothing shows up in search until a second person reviews and approves it."},
             ]
