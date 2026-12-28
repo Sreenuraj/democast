@@ -237,6 +237,45 @@ def verify(demo_path: str | Path) -> int:
         severity="WARN",
     )
 
+    # SRT topic pause rhythm & missing video_duration_s integrity check
+    missing_meta = []
+    for scene in config.get("scenes") or []:
+        sid = scene["id"]
+        entry = manifest["scenes"].get(sid) or {}
+        if float(entry.get("audio_duration_s") or 0.0) <= 0 or float(entry.get("video_duration_s") or 0.0) <= 0:
+            missing_meta.append(sid)
+    add(
+        "manifest_integrity",
+        len(missing_meta) == 0,
+        "ok" if not missing_meta else f"missing duration(s): {', '.join(missing_meta)}",
+        severity="FAIL",
+    )
+
+    srt_check_p = Path(final.get("srt_path", ""))
+    pause_ok = True
+    pause_detail = "srt missing"
+    if srt_check_p.is_file():
+        def _srt_s(ts: str) -> float:
+            h, m, rest = ts.split(":")
+            sec, ms = rest.split(",")
+            return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000.0
+
+        prev_end = 0.0
+        gaps_08 = 0
+        for block in srt_check_p.read_text(encoding="utf-8").strip().split("\n\n"):
+            lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+            if len(lines) < 2 or " --> " not in lines[1]:
+                continue
+            st_s, en_s = lines[1].split(" --> ", 1)
+            st_t, en_t = _srt_s(st_s), _srt_s(en_s)
+            if prev_end > 0 and (st_t - prev_end) >= 0.8:
+                gaps_08 += 1
+            prev_end = en_t
+        needed = max(1, chapter_count // 2) if chapter_count >= 4 else 0
+        pause_ok = gaps_08 >= needed
+        pause_detail = f"{gaps_08} gap(s) >=0.8s (target >={needed} for {chapter_count} chapter(s))"
+    add("pause_rhythm", pause_ok, pause_detail, severity="WARN")
+
     loud = _measure_loudness(video_path)
     lufs = loud["integrated_lufs"]
     tp = loud["true_peak_dbfs"]

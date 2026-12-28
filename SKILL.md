@@ -34,8 +34,8 @@ Create repeatable, human-first narrated demo videos from real running web apps (
    ```bash
    python3 <SKILL_DIR>/scripts/assemble.py <out_dir>/demo.json
    ```
-7. **Verify & visually review** — Run `verify.py`, confirm all checks PASS, and inspect `build/contact_sheet.png` (no crossed lines, cramped cards, empty screens, pill overlaps, or A/V drift). Rebuild only affected scenes (`--scene <id>`) when tweaking.
-8. **Hand over** — Report output paths (MP4, `demo.json`, `.srt`, `.vtt`, contact sheet), verification results, anything unverified, and open items.
+7. **Mandatory self-review & visual audit** — Run `verify.py`, confirm `0` FAILs (including `scene_av_sync`, `speaker_voice_diversity`, `qa_thinking_beats`, `chapter_cards`, `pause_rhythm`), then **open and inspect `build/contact_sheet.png` plus start/mid/end frames of every scene with internal `goto` navigation or drawers** (catch `"Version not found"`, blank spinners, overlapped titles, hidden/skipped spotlights, or wrong role visibility). On dual-host videos, confirm distinct pitch contrast and real topic gaps (`>= 0.8s` at chapter switches) in the `.srt`. Fix only affected scenes (`--scene <id>`) and re-verify before handing over.
+8. **Hand over & clean up** — Report output paths (MP4, `demo.json`, `.srt`, `.vtt`, contact sheet), verification results, anything unverified, and open items. Delete temporary auth cookies, stop throwaway servers/DBs, and offer to clean up bulky build intermediates once approved.
 
 ## One-command rebuild
 
